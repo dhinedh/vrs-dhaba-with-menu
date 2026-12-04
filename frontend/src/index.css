@@ -23,12 +23,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
+html, body {
   font-family: var(--font-body);
   background-color: var(--bg-cream);
   color: var(--text-dark);
   line-height: 1.5;
   overflow-x: hidden;
+  max-width: 100%;
   overscroll-behavior-y: contain; /* Prevent pull-to-refresh if needed */
 }
 
@@ -38,9 +39,11 @@ h1, h2, h3, h4 {
 
 .app-container {
   width: 100%;
+  max-width: 100%;
   min-height: 100vh;
   background: var(--bg-cream);
   position: relative;
+  overflow-x: clip;
   padding-bottom: 90px; /* Space for bottom nav */
 }
 

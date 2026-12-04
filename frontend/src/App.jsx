@@ -219,7 +219,7 @@ const App = () => {
     if (saved && savedVersion === MENU_VERSION) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 57) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed;
         }
       } catch (e) {}
@@ -366,19 +366,33 @@ const App = () => {
     });
   };
 
-  // Real-time cross-tab & storage synchronization for orders
+  // Real-time cross-tab & storage synchronization for orders and menu prices
   useEffect(() => {
-    const syncOrdersFromStorage = () => {
+    const syncStateFromStorage = () => {
       try {
-        const saved = localStorage.getItem("vrs_orders");
-        if (saved) {
+        const savedOrders = localStorage.getItem("vrs_orders");
+        if (savedOrders) {
           setOrdersState(prev => {
-            if (JSON.stringify(prev) !== saved) {
+            if (JSON.stringify(prev) !== savedOrders) {
               try {
-                return JSON.parse(saved);
+                return JSON.parse(savedOrders);
               } catch (e) {
                 return prev;
               }
+            }
+            return prev;
+          });
+        }
+        const savedMenu = localStorage.getItem("vrs_menu");
+        if (savedMenu) {
+          setMenuState(prev => {
+            if (JSON.stringify(prev) !== savedMenu) {
+              try {
+                const parsed = JSON.parse(savedMenu);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  return parsed;
+                }
+              } catch (e) {}
             }
             return prev;
           });
@@ -387,13 +401,13 @@ const App = () => {
     };
 
     const handleStorageChange = (e) => {
-      if (!e.key || e.key === "vrs_orders") {
-        syncOrdersFromStorage();
+      if (!e.key || e.key === "vrs_orders" || e.key === "vrs_menu") {
+        syncStateFromStorage();
       }
     };
 
     window.addEventListener("storage", handleStorageChange);
-    const pollInterval = setInterval(syncOrdersFromStorage, 1000);
+    const pollInterval = setInterval(syncStateFromStorage, 1000);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
@@ -701,17 +715,16 @@ const App = () => {
       }).catch(() => {});
     } catch (e) {}
 
-    // Send and redirect directly to Admin Side Order Page
-    setUserRole('admin');
-    setIsLoggedIn(true);
-    localStorage.setItem('userRole', 'admin');
-    localStorage.setItem('isLoggedIn', 'true');
-    setAdminTargetTab({
-      tab: 'order',
-      subTab: 'all-orders',
-      newOrderId: createdOrUpdatedOrder.id,
-      timestamp: Date.now()
-    });
+    // Order is saved to localStorage ('vrs_orders') and backend '/api/orders',
+    // which syncs directly to the Admin Side Order Page without switching away from Waiter/Customer view.
+    if (userRole === 'admin') {
+      setAdminTargetTab({
+        tab: 'order',
+        subTab: 'all-orders',
+        newOrderId: createdOrUpdatedOrder.id,
+        timestamp: Date.now()
+      });
+    }
   };
 
   if (!isLoggedIn) {
@@ -1200,12 +1213,23 @@ const App = () => {
       <AnimatePresence>
         {lastOrder && (
           <div className="success-overlay">
-            <motion.div initial={{ scale: 0.5 }} animate={{ scale: 1 }} className="success-modal">
+            <motion.div initial={{ scale: 0.5 }} animate={{ scale: 1 }} className="success-modal" style={{ padding: '24px' }}>
               <CheckCircle2 size={64} color="#2e7d32" />
-              <h2>{lastOrder.orderType === 'Takeaway' ? 'Parcel Order Created!' : 'Order Sent Successfully!'}</h2>
-              {lastOrder.tokenNumber && <div className="token-success-badge">PARCEL TOKEN #{lastOrder.tokenNumber}</div>}
-              <div className="order-id-badge">#{lastOrder.id}</div>
-              <p>Net Bill Total: <strong>₹{lastOrder.netTotal || lastOrder.total}</strong></p>
+              <h2>{lastOrder.orderType === 'Takeaway' ? 'Parcel Order Taken!' : 'Order is Taken!'}</h2>
+              {lastOrder.tokenNumber ? (
+                <div className="token-success-badge">PARCEL TOKEN #{lastOrder.tokenNumber}</div>
+              ) : (
+                lastOrder.tableNumber && (
+                  <div className="token-success-badge">TABLE {String(lastOrder.tableNumber).replace(/^[T\s\-]+/, '')}</div>
+                )
+              )}
+              <div className="order-id-badge">Order No: #{lastOrder.id}</div>
+              <p style={{ color: '#64748B', fontSize: '0.88rem' }}>
+                Sent to Admin Order Page & Kitchen
+              </p>
+              {userRole !== 'waiter' && (
+                <p>Net Bill Total: <strong>₹{lastOrder.netTotal || lastOrder.total}</strong></p>
+              )}
               <button className="btn-primary" onClick={() => setLastOrder(null)}>Done</button>
             </motion.div>
           </div>

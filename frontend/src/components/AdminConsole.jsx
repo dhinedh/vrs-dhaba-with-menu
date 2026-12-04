@@ -44,7 +44,9 @@ import {
   Lock,
   Percent,
   Menu as MenuIcon,
-  ChevronDown
+  ChevronDown,
+  Edit2,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -114,6 +116,59 @@ export const AdminConsole = ({
   // Search queries
   const [orderSearch, setOrderSearch] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
+
+  // Live Menu Price Editor state (synced across all pages)
+  const [priceDrafts, setPriceDrafts] = useState({});
+  const [priceCategoryFilter, setPriceCategoryFilter] = useState('ALL');
+  const [priceSearch, setPriceSearch] = useState('');
+  const [priceSavedBanner, setPriceSavedBanner] = useState(null);
+  const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState({});
+
+  const priceCategories = useMemo(() => {
+    return ['ALL', ...new Set(menu.map(m => m.category).filter(Boolean))];
+  }, [menu]);
+
+  const handleUpdateMenuPrice = (item, rawPrice) => {
+    const parsedPrice = Math.max(1, Math.round(Number(rawPrice)));
+    if (Number.isNaN(parsedPrice)) {
+      alert('Please enter a valid price!');
+      return;
+    }
+    setMenu(prev => prev.map(m => String(m.id) === String(item.id) ? { ...m, price: parsedPrice } : m));
+    setPriceDrafts(prev => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    setRecentlyUpdatedIds(prev => ({ ...prev, [item.id]: true }));
+    setPriceSavedBanner(`✅ Updated "${item.name}" to ₹${parsedPrice} — reflected across all pages!`);
+    setTimeout(() => {
+      setRecentlyUpdatedIds(prev => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }, 2500);
+    setTimeout(() => setPriceSavedBanner(null), 4000);
+  };
+
+  const handleSaveAllMenuPrices = () => {
+    const entries = Object.entries(priceDrafts).filter(([id, val]) => {
+      const orig = menu.find(m => String(m.id) === String(id));
+      const num = Math.round(Number(val));
+      return orig && !Number.isNaN(num) && num >= 1 && num !== orig.price;
+    });
+    if (entries.length === 0) return;
+
+    const updatesMap = Object.fromEntries(entries.map(([id, val]) => [String(id), Math.max(1, Math.round(Number(val)))]));
+    setMenu(prev => prev.map(m => updatesMap[String(m.id)] !== undefined ? { ...m, price: updatesMap[String(m.id)] } : m));
+    setPriceDrafts({});
+    const updatedFlagMap = Object.fromEntries(entries.map(([id]) => [id, true]));
+    setRecentlyUpdatedIds(updatedFlagMap);
+    setPriceSavedBanner(`✅ Saved ${entries.length} menu price${entries.length > 1 ? 's' : ''} — reflected across all pages!`);
+    setTimeout(() => setRecentlyUpdatedIds({}), 2500);
+    setTimeout(() => setPriceSavedBanner(null), 4000);
+  };
 
   // 🧭 Slide-in 16-Module ERP Sidebar State
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -524,11 +579,15 @@ export const AdminConsole = ({
       icon: UtensilsCrossed,
       badge: menu.length,
       badgeType: 'primary',
-      isActive: activeDownTab === 'menu' && menuSubTab === 'menu-items',
+      isActive: activeDownTab === 'edit-price' || (activeDownTab === 'menu' && menuSubTab === 'menu-items'),
       subItems: ['All Menu Items', 'Add New Item', 'Categories', 'Item Variants', 'Item Availability', 'Pricing Management'],
-      action: () => {
-        setActiveDownTab('menu');
-        setMenuSubTab('menu-items');
+      action: (sub) => {
+        if (sub === 'Pricing Management') {
+          setActiveDownTab('edit-price');
+        } else {
+          setActiveDownTab('menu');
+          setMenuSubTab('menu-items');
+        }
         setIsSidebarOpen(false);
       }
     },
@@ -817,7 +876,7 @@ export const AdminConsole = ({
                           <div className="asd-module-icon-wrap">
                             <Icon size={18} />
                           </div>
-                          <div>
+                          <div className="asd-module-text">
                             <strong className="asd-module-name">{mod.name}</strong>
                             <small className="asd-module-subtext">
                               {mod.subItems?.[0]} • {mod.subItems?.[1]}
@@ -895,17 +954,18 @@ export const AdminConsole = ({
       <header className="admin-top-bar">
         <div className="atb-left">
           <button 
+            type="button"
             className="atb-sidebar-toggle-btn"
             onClick={() => setIsSidebarOpen(true)}
             title="Open ERP Navigation Sidebar"
             aria-label="Open ERP Navigation Sidebar"
           >
-            <MenuIcon size={20} />
+            <MenuIcon size={18} />
           </button>
           <div className="dhaba-logo-icon">
-            <UtensilsCrossed size={20} color="#EA580C" />
+            <UtensilsCrossed size={18} color="#EA580C" />
           </div>
-          <div>
+          <div className="atb-brand-text">
             <h1 className="atb-brand-name">{settings.name || "VRS Garden Dhaba"}</h1>
             <span className="atb-portal-subtitle">Smart Restaurant Management ERP</span>
           </div>
@@ -914,13 +974,15 @@ export const AdminConsole = ({
         <div className="atb-right">
           {/* Quick Notifications Button */}
           <button 
+            type="button"
             className="atb-icon-action-btn"
             onClick={() => {
-              setActiveDownTab('home');
+              setActiveDownTab('menu');
+              setMenuSubTab('notifications');
             }}
             title="Notifications"
           >
-            <Bell size={18} />
+            <Bell size={17} />
             {(pendingRequestsCount + activeDeliveryCount) > 0 && (
               <span className="atb-badge-alert">{pendingRequestsCount + activeDeliveryCount}</span>
             )}
@@ -929,43 +991,32 @@ export const AdminConsole = ({
           {/* Quick Print Last Order */}
           {orders[0] && (
             <button 
+              type="button"
               className="atb-icon-action-btn print-quick"
               onClick={() => handlePrint(orders[0])}
               title="Print Last Order Receipt"
             >
-              <Printer size={18} />
+              <Printer size={17} />
             </button>
           )}
 
           {/* Quick Switch to Waiter Mode */}
           {onSwitchRole && (
             <button 
-              className="atb-icon-action-btn waiter-switch"
+              type="button"
+              className="atb-waiter-btn"
               onClick={() => onSwitchRole('waiter')}
               title="Switch to Waiter Portal"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 14px',
-                borderRadius: '50px',
-                background: '#FFF7ED',
-                border: '1px solid #FFEDD5',
-                color: '#EA580C',
-                fontWeight: '700',
-                fontSize: '0.8rem',
-                cursor: 'pointer'
-              }}
             >
               <UtensilsCrossed size={14} />
-              <span>Waiter Mode</span>
+              <span className="atb-waiter-label">Waiter<span className="atb-waiter-suffix"> Mode</span></span>
             </button>
           )}
 
           {/* Logout */}
-          <button className="atb-logout-btn" onClick={onLogout} title="Logout">
+          <button type="button" className="atb-logout-btn" onClick={onLogout} title="Logout">
             <LogOut size={16} />
-            <span>Logout</span>
+            <span className="atb-logout-label">Logout</span>
           </button>
         </div>
       </header>
@@ -1762,6 +1813,164 @@ export const AdminConsole = ({
         )}
 
         {/* ========================================================= */}
+        {/* TAB 3 (DOWNBAR): ✏️ EDIT MENU PRICES (Synced Across All Pages) */}
+        {/* ========================================================= */}
+        {activeDownTab === 'edit-price' && (
+          <div className="tab-view-container edit-price-view">
+            <div className="ep-header-card">
+              <div>
+                <h2>✏️ Edit Menu Item Prices</h2>
+                <p>Any price change automatically updates Admin POS, Waiter App, QR Dine-In & Online Delivery menus</p>
+              </div>
+              {Object.keys(priceDrafts).some(id => {
+                const orig = menu.find(m => String(m.id) === String(id));
+                const num = Math.round(Number(priceDrafts[id]));
+                return orig && !Number.isNaN(num) && num >= 1 && num !== orig.price;
+              }) && (
+                <button
+                  type="button"
+                  className="ep-save-all-btn"
+                  onClick={handleSaveAllMenuPrices}
+                >
+                  <Check size={16} /> Save All Changes
+                </button>
+              )}
+            </div>
+
+            {priceSavedBanner && (
+              <div className="ep-saved-toast">
+                <CheckCircle2 size={18} />
+                <span>{priceSavedBanner}</span>
+              </div>
+            )}
+
+            {/* Search & Category Filter */}
+            <div className="ep-controls-bar">
+              <div className="ep-search-box">
+                <Search size={16} />
+                <input
+                  type="text"
+                  placeholder="Search dish name or code #..."
+                  value={priceSearch}
+                  onChange={e => setPriceSearch(e.target.value)}
+                />
+                {priceSearch && (
+                  <button type="button" className="ep-clear-btn" onClick={() => setPriceSearch('')}>
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="ep-cat-pills">
+                {priceCategories.map(cat => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`ep-cat-chip ${priceCategoryFilter === cat ? 'active' : ''}`}
+                    onClick={() => setPriceCategoryFilter(cat)}
+                  >
+                    {cat === 'ALL' ? `All (${menu.length})` : cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Menu Items Price List */}
+            <div className="ep-items-grid">
+              {menu
+                .filter(item => {
+                  if (priceCategoryFilter !== 'ALL' && item.category !== priceCategoryFilter) return false;
+                  if (!priceSearch.trim()) return true;
+                  const q = priceSearch.toLowerCase();
+                  return (
+                    (item.name || '').toLowerCase().includes(q) ||
+                    String(item.no || item.id).toLowerCase().includes(q) ||
+                    (item.category || '').toLowerCase().includes(q)
+                  );
+                })
+                .map(item => {
+                  const draftVal = priceDrafts[item.id] !== undefined ? priceDrafts[item.id] : String(item.price);
+                  const numericDraft = Math.round(Number(draftVal));
+                  const isDirty = priceDrafts[item.id] !== undefined && !Number.isNaN(numericDraft) && numericDraft >= 1 && numericDraft !== item.price;
+                  const wasJustSaved = !!recentlyUpdatedIds[item.id];
+
+                  return (
+                    <div key={item.id} className={`ep-item-card ${isDirty ? 'dirty' : ''} ${wasJustSaved ? 'saved' : ''}`}>
+                      <div className="ep-item-info">
+                        <div className="ep-item-top-meta">
+                          <span className={`ep-veg-dot ${item.veg ? 'veg' : 'non-veg'}`} />
+                          <span className="ep-code-badge">#{item.no || item.id}</span>
+                          <span className="ep-cat-tag">{item.category}</span>
+                        </div>
+                        <h4 className="ep-item-name">{item.name}</h4>
+                        <span className="ep-current-price-hint">Current live price: <strong>₹{item.price}</strong></span>
+                      </div>
+
+                      <div className="ep-price-editor-controls">
+                        <button
+                          type="button"
+                          className="ep-step-btn"
+                          onClick={() => {
+                            const next = Math.max(1, (Number.isNaN(numericDraft) ? item.price : numericDraft) - 5);
+                            setPriceDrafts(prev => ({ ...prev, [item.id]: String(next) }));
+                          }}
+                          title="Decrease by ₹5"
+                        >
+                          -5
+                        </button>
+
+                        <div className="ep-input-wrap">
+                          <span className="ep-rupee-symbol">₹</span>
+                          <input
+                            type="number"
+                            min="1"
+                            className="ep-price-input"
+                            value={draftVal}
+                            onChange={e => setPriceDrafts(prev => ({ ...prev, [item.id]: e.target.value }))}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleUpdateMenuPrice(item, draftVal);
+                              }
+                            }}
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          className="ep-step-btn"
+                          onClick={() => {
+                            const next = (Number.isNaN(numericDraft) ? item.price : numericDraft) + 5;
+                            setPriceDrafts(prev => ({ ...prev, [item.id]: String(next) }));
+                          }}
+                          title="Increase by ₹5"
+                        >
+                          +5
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`ep-save-btn ${isDirty ? 'active' : (wasJustSaved ? 'done' : '')}`}
+                          onClick={() => handleUpdateMenuPrice(item, draftVal)}
+                          disabled={!isDirty && !wasJustSaved}
+                        >
+                          {wasJustSaved ? (
+                            <>
+                              <Check size={14} /> Saved
+                            </>
+                          ) : (
+                            'Save'
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
         {/* TAB 4: 📊 REPORT (10. Reports & Analytics, 11. Expenses, 12. Daily Closing) */}
         {/* ========================================================= */}
         {activeDownTab === 'report' && (
@@ -2036,8 +2245,8 @@ export const AdminConsole = ({
                                 className="btn-tbl-action"
                                 onClick={() => {
                                   const newPrice = prompt(`Enter new price for ${item.name}:`, String(item.price));
-                                  if (newPrice) {
-                                    setMenu(menu.map(m => m.id === item.id ? { ...m, price: parseInt(newPrice) || m.price } : m));
+                                  if (newPrice !== null && newPrice.trim() !== '') {
+                                    handleUpdateMenuPrice(item, newPrice);
                                   }
                                 }}
                               >
@@ -2772,16 +2981,15 @@ export const AdminConsole = ({
           )}
         </button>
 
-        {/* 3. Billing */}
+        {/* 3. Edit Price (Replaces Billing in downbar; updates reflect in all pages) */}
         <button 
-          className={`abd-item ${activeDownTab === 'billing' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveDownTab('billing');
-            setBillingSubTab('bills');
-          }}
+          type="button"
+          className={`abd-item ${activeDownTab === 'edit-price' ? 'active' : ''}`}
+          onClick={() => setActiveDownTab('edit-price')}
+          title="Edit Menu Item Prices"
         >
-          <Receipt size={20} />
-          <span>Billing</span>
+          <Edit2 size={20} />
+          <span>Edit Price</span>
         </button>
 
         {/* 4. Report */}
@@ -2887,10 +3095,14 @@ export const AdminConsole = ({
       <style>{`
         .admin-console-layout {
           min-height: 100vh;
+          width: 100%;
+          max-width: 100%;
+          overflow-x: clip;
           background: #F8FAFC;
           color: #0F172A;
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           padding-bottom: 80px;
+          box-sizing: border-box;
         }
 
         /* Top Header */
@@ -2901,46 +3113,66 @@ export const AdminConsole = ({
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 12px;
           position: sticky;
           top: 0;
           z-index: 1000;
           box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+          width: 100%;
+          box-sizing: border-box;
         }
 
         .atb-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
         }
 
         .dhaba-logo-icon {
-          width: 40px;
-          height: 40px;
+          width: 38px;
+          height: 38px;
           border-radius: 12px;
           background: #FFF7ED;
           display: flex;
           align-items: center;
           justify-content: center;
           border: 1px solid #FFEDD5;
+          flex-shrink: 0;
+        }
+
+        .atb-brand-text {
+          min-width: 0;
+          flex: 1;
         }
 
         .atb-brand-name {
-          font-size: 1.15rem;
+          font-size: 1.1rem;
           font-weight: 800;
           color: #0F172A;
           margin: 0;
+          line-height: 1.2;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .atb-portal-subtitle {
           font-size: 0.72rem;
           color: #64748B;
           display: block;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .atb-right {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
+          flex-shrink: 0;
         }
 
         .atb-icon-action-btn {
@@ -2955,6 +3187,7 @@ export const AdminConsole = ({
           cursor: pointer;
           position: relative;
           color: #334155;
+          flex-shrink: 0;
         }
 
         .atb-badge-alert {
@@ -2973,25 +3206,147 @@ export const AdminConsole = ({
           justify-content: center;
         }
 
+        .atb-waiter-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          height: 38px;
+          padding: 0 14px;
+          border-radius: 50px;
+          background: #FFF7ED;
+          border: 1px solid #FFEDD5;
+          color: #EA580C;
+          font-weight: 700;
+          font-size: 0.8rem;
+          cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: all 0.15s;
+        }
+
+        .atb-waiter-btn:hover {
+          background: #FFEDD5;
+        }
+
         .atb-logout-btn {
           background: #FFF1F2;
           color: #E11D48;
           border: 1px solid #FFE4E6;
-          padding: 8px 16px;
+          height: 38px;
+          padding: 0 14px;
           border-radius: 10px;
           font-size: 0.82rem;
           font-weight: 700;
-          display: flex;
+          display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 6px;
           cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+
+        .atb-sidebar-toggle-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 12px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #0F172A;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+          transition: all 0.15s;
+          flex-shrink: 0;
+        }
+
+        .atb-sidebar-toggle-btn:hover {
+          background: #FFF7ED;
+          color: #EA580C;
+          border-color: #FDBA74;
+        }
+
+        .atb-sidebar-toggle-btn:active {
+          transform: scale(0.95);
+        }
+
+        @media (max-width: 640px) {
+          .admin-top-bar {
+            padding: 10px 12px;
+            gap: 8px;
+          }
+
+          .atb-left {
+            gap: 8px;
+          }
+
+          .atb-sidebar-toggle-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+          }
+
+          .dhaba-logo-icon {
+            display: none;
+          }
+
+          .atb-brand-name {
+            font-size: 0.95rem;
+          }
+
+          .atb-portal-subtitle {
+            font-size: 0.65rem;
+          }
+
+          .atb-right {
+            gap: 6px;
+          }
+
+          .atb-icon-action-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+          }
+
+          .atb-waiter-btn {
+            height: 34px;
+            padding: 0 10px;
+            font-size: 0.74rem;
+            gap: 4px;
+          }
+
+          .atb-waiter-suffix {
+            display: none;
+          }
+
+          .atb-logout-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 9px;
+          }
+
+          .atb-logout-label {
+            display: none;
+          }
         }
 
         /* Main Viewport */
         .admin-main-viewport {
           padding: 16px 20px;
           max-width: 1400px;
+          width: 100%;
           margin: 0 auto;
+          box-sizing: border-box;
+        }
+
+        @media (max-width: 640px) {
+          .admin-main-viewport {
+            padding: 12px;
+          }
         }
 
         /* Sub Module Nav Pills */
@@ -3064,7 +3419,7 @@ export const AdminConsole = ({
 
         .kpi-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
           gap: 16px;
           margin-bottom: 20px;
         }
@@ -3381,8 +3736,8 @@ export const AdminConsole = ({
 
         .orders-cards-responsive-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-          gap: 16px;
+          grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+          gap: 14px;
         }
 
         .order-card-tile {
@@ -3892,7 +4247,7 @@ export const AdminConsole = ({
         /* 07 & 09: Staff and Inventory */
         .staff-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
           gap: 14px;
         }
 
@@ -4104,12 +4459,9 @@ export const AdminConsole = ({
         /* ========================================================= */
         .admin-sidebar-backdrop {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          width: 100vw;
-          height: 100vh;
+          inset: 0;
+          width: 100%;
+          height: 100%;
           background: rgba(15, 23, 42, 0.7);
           backdrop-filter: blur(5px);
           -webkit-backdrop-filter: blur(5px);
@@ -4123,10 +4475,8 @@ export const AdminConsole = ({
           top: 0;
           left: 0;
           bottom: 0;
-          width: 340px;
-          max-width: 86vw;
-          height: 100vh;
-          height: 100dvh;
+          width: min(320px, 85%);
+          height: 100%;
           background: #FFFFFF;
           display: flex;
           flex-direction: column;
@@ -4137,9 +4487,9 @@ export const AdminConsole = ({
 
         .asd-quick-shortcuts {
           display: flex;
+          flex-wrap: wrap;
           gap: 6px;
           padding: 4px 16px 12px;
-          overflow-x: auto;
           border-bottom: 1px solid #F1F5F9;
           flex-shrink: 0;
         }
@@ -4148,8 +4498,8 @@ export const AdminConsole = ({
           background: #F8FAFC;
           border: 1px solid #E2E8F0;
           border-radius: 50px;
-          padding: 5px 11px;
-          font-size: 0.75rem;
+          padding: 4px 9px;
+          font-size: 0.72rem;
           font-weight: 700;
           color: #334155;
           display: inline-flex;
@@ -4293,6 +4643,7 @@ export const AdminConsole = ({
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 8px;
           padding: 9px 12px;
           border-radius: 14px;
           cursor: pointer;
@@ -4314,9 +4665,15 @@ export const AdminConsole = ({
         .asd-mr-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           flex: 1;
           min-width: 0;
+        }
+
+        .asd-module-text {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
         }
 
         .asd-module-icon-wrap {
@@ -4374,6 +4731,8 @@ export const AdminConsole = ({
           font-weight: 800;
           padding: 2px 7px;
           border-radius: 50px;
+          white-space: nowrap;
+          flex-shrink: 0;
         }
 
         .asd-pill-badge.primary {
@@ -4486,33 +4845,6 @@ export const AdminConsole = ({
           background: #FECACA;
         }
 
-        .atb-sidebar-toggle-btn {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          color: #0F172A;
-          margin-right: 12px;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-          transition: all 0.15s;
-          flex-shrink: 0;
-        }
-
-        .atb-sidebar-toggle-btn:hover {
-          background: #FFF7ED;
-          color: #EA580C;
-          border-color: #FDBA74;
-        }
-
-        .atb-sidebar-toggle-btn:active {
-          transform: scale(0.95);
-        }
-
         /* 14. Notifications & 16. Account Styles */
         .alerts-stream-container {
           display: flex;
@@ -4607,7 +4939,7 @@ export const AdminConsole = ({
 
         .account-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
           gap: 16px;
           margin-top: 14px;
         }
@@ -4666,6 +4998,311 @@ export const AdminConsole = ({
         .acp-row strong {
           color: #0F172A;
           font-weight: 700;
+        }
+
+        /* ========================================================= */
+        /* ✏️ EDIT MENU PRICES VIEW */
+        /* ========================================================= */
+        .edit-price-view {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .ep-header-card {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 18px;
+          padding: 18px 20px;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .ep-header-card h2 {
+          font-size: 1.2rem;
+          font-weight: 800;
+          margin: 0 0 4px;
+          color: #0F172A;
+        }
+
+        .ep-header-card p {
+          font-size: 0.8rem;
+          color: #64748B;
+          margin: 0;
+        }
+
+        .ep-save-all-btn {
+          background: #16A34A;
+          color: #FFFFFF;
+          border: none;
+          padding: 10px 18px;
+          border-radius: 12px;
+          font-size: 0.85rem;
+          font-weight: 800;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }
+
+        .ep-saved-toast {
+          background: #DCFCE7;
+          border: 1px solid #86EFAC;
+          color: #166534;
+          padding: 12px 16px;
+          border-radius: 14px;
+          font-size: 0.85rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ep-controls-bar {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .ep-search-box {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 0 14px;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #64748B;
+        }
+
+        .ep-search-box input {
+          border: none;
+          outline: none;
+          background: transparent;
+          width: 100%;
+          font-size: 0.88rem;
+          font-weight: 600;
+          color: #0F172A;
+        }
+
+        .ep-clear-btn {
+          background: #F1F5F9;
+          border: none;
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #64748B;
+        }
+
+        .ep-cat-pills {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          padding-bottom: 4px;
+          scrollbar-width: none;
+        }
+
+        .ep-cat-pills::-webkit-scrollbar {
+          display: none;
+        }
+
+        .ep-cat-chip {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          padding: 7px 14px;
+          border-radius: 50px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          color: #475569;
+          white-space: nowrap;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .ep-cat-chip.active {
+          background: #EA580C;
+          color: #FFFFFF;
+          border-color: #EA580C;
+        }
+
+        .ep-items-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+          gap: 12px;
+        }
+
+        .ep-item-card {
+          background: #FFFFFF;
+          border: 1.5px solid #E2E8F0;
+          border-radius: 16px;
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+          transition: border-color 0.15s, background 0.15s;
+        }
+
+        .ep-item-card.dirty {
+          border-color: #FDBA74;
+          background: #FFFBF5;
+        }
+
+        .ep-item-card.saved {
+          border-color: #86EFAC;
+          background: #F0FDF4;
+        }
+
+        .ep-item-top-meta {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 4px;
+          flex-wrap: wrap;
+        }
+
+        .ep-veg-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .ep-veg-dot.veg {
+          background: #16A34A;
+        }
+
+        .ep-veg-dot.non-veg {
+          background: #DC2626;
+        }
+
+        .ep-code-badge {
+          font-size: 0.72rem;
+          font-weight: 800;
+          color: #475569;
+          background: #F1F5F9;
+          padding: 2px 7px;
+          border-radius: 6px;
+        }
+
+        .ep-cat-tag {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #EA580C;
+          background: #FFF7ED;
+          padding: 2px 8px;
+          border-radius: 50px;
+        }
+
+        .ep-item-name {
+          font-size: 1rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 2px;
+        }
+
+        .ep-current-price-hint {
+          font-size: 0.76rem;
+          color: #64748B;
+        }
+
+        .ep-price-editor-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ep-step-btn {
+          height: 38px;
+          padding: 0 10px;
+          border-radius: 10px;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #334155;
+          font-weight: 800;
+          font-size: 0.78rem;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .ep-step-btn:hover {
+          background: #FFF7ED;
+          border-color: #FDBA74;
+          color: #EA580C;
+        }
+
+        .ep-input-wrap {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          background: #FFFFFF;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 10px;
+          padding: 0 10px;
+          height: 38px;
+        }
+
+        .ep-input-wrap:focus-within {
+          border-color: #EA580C;
+          box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
+        }
+
+        .ep-rupee-symbol {
+          font-weight: 800;
+          color: #64748B;
+          margin-right: 4px;
+          font-size: 0.9rem;
+        }
+
+        .ep-price-input {
+          border: none;
+          outline: none;
+          width: 100%;
+          min-width: 0;
+          font-size: 0.95rem;
+          font-weight: 800;
+          color: #0F172A;
+          background: transparent;
+        }
+
+        .ep-save-btn {
+          height: 38px;
+          padding: 0 14px;
+          border-radius: 10px;
+          border: none;
+          background: #E2E8F0;
+          color: #64748B;
+          font-weight: 800;
+          font-size: 0.8rem;
+          cursor: not-allowed;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          flex-shrink: 0;
+          transition: all 0.15s;
+        }
+
+        .ep-save-btn.active {
+          background: #EA580C;
+          color: #FFFFFF;
+          cursor: pointer;
+          box-shadow: 0 3px 10px rgba(234, 88, 12, 0.25);
+        }
+
+        .ep-save-btn.done {
+          background: #16A34A;
+          color: #FFFFFF;
+          cursor: default;
         }
       `}</style>
     </div>

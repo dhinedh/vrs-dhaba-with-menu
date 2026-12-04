@@ -702,7 +702,7 @@ export const OnlineDeliveryPortal = ({
                 {/* Price Box on Right ($35.00 / ₹240.00 in Mint Green) */}
                 <div className="cs-price-outline-box">
                   <span className="cs-price-green-text">
-                    ${(comboDish.price / 10).toFixed(2)}
+                    ${((menu.find(m => String(m.id) === String(comboDish.id))?.price ?? comboDish.price) / 10).toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -746,7 +746,7 @@ export const OnlineDeliveryPortal = ({
                 <span className="cs-total-text">Total Price</span>
                 <span className="cs-total-green-amount">
                   ${(
-                    ((comboDish.price * comboQty) / 10) +
+                    (((menu.find(m => String(m.id) === String(comboDish.id))?.price ?? comboDish.price) * comboQty) / 10) +
                     (selectedAddons.salad ? 2.5 : 0) +
                     (selectedAddons.juice ? 4.0 : 0) +
                     (selectedAddons.naan ? 3.0 : 0)
