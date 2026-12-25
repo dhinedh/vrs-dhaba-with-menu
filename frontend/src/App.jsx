@@ -48,6 +48,7 @@ import { CustomerAssistance } from './components/CustomerAssistance';
 import { OnlineDeliveryPortal } from './components/OnlineDeliveryPortal';
 import { DeliveryManagement } from './components/DeliveryManagement';
 import { AdminConsole } from './components/AdminConsole';
+import { KitchenConsole } from './components/KitchenConsole';
 
 const INITIAL_MENU = [
   // 01. ROTI VARIETIES
@@ -306,6 +307,9 @@ const App = () => {
   const [waiterTab, setWaiterTab] = useState("Menu");
   const [editingOrderId, setEditingOrderId] = useState(null);
   const [assistanceSentAlert, setAssistanceSentAlert] = useState(null);
+  const [showTablePickerModal, setShowTablePickerModal] = useState(false);
+  const [pendingAssistanceType, setPendingAssistanceType] = useState(null);
+  const [customTableInput, setCustomTableInput] = useState("");
   const [adminTargetTab, setAdminTargetTab] = useState(null);
 
   // Sync setters
@@ -397,11 +401,23 @@ const App = () => {
             return prev;
           });
         }
+        const savedRequests = localStorage.getItem("vrs_table_requests");
+        if (savedRequests) {
+          setTableRequestsState(prev => {
+            if (JSON.stringify(prev) !== savedRequests) {
+              try {
+                const parsed = JSON.parse(savedRequests);
+                if (Array.isArray(parsed)) return parsed;
+              } catch (e) {}
+            }
+            return prev;
+          });
+        }
       } catch (e) {}
     };
 
     const handleStorageChange = (e) => {
-      if (!e.key || e.key === "vrs_orders" || e.key === "vrs_menu") {
+      if (!e.key || e.key === "vrs_orders" || e.key === "vrs_menu" || e.key === "vrs_table_requests") {
         syncStateFromStorage();
       }
     };
@@ -429,6 +445,28 @@ const App = () => {
 
   const activeWaiterOrders = useMemo(() => {
     return orders.filter(o => !isOrderBilledOrClosed(o));
+  }, [orders]);
+
+  const customerTableOrders = useMemo(() => {
+    const cleanTbl = String(tableNumber || '').replace(/^[T\s\-]+/, '').trim();
+    return activeWaiterOrders.filter(o =>
+      String(o.tableNumber || '').replace(/^[T\s\-]+/, '').trim() === cleanTbl
+    );
+  }, [activeWaiterOrders, tableNumber]);
+
+  const pendingCallsCount = useMemo(() => {
+    return tableRequests.filter(r => r.status !== 'Resolved').length;
+  }, [tableRequests]);
+
+  const busyTablesCount = useMemo(() => {
+    const busy = new Set();
+    orders.forEach(o => {
+      if (o.tableNumber && o.status !== 'Billed' && o.status !== 'Cancelled') {
+        const clean = String(o.tableNumber).replace(/^[T\s\-]+/, '').trim();
+        if (clean) busy.add(clean);
+      }
+    });
+    return busy.size;
   }, [orders]);
 
   const categories = useMemo(() => {
@@ -478,11 +516,13 @@ const App = () => {
     const tableParam = params.get("table");
     const modeParam = params.get("mode");
     const deliveryParam = params.get("delivery");
+    const roleParam = params.get("role");
 
     if (tableParam) {
       setIsLoggedIn(true);
       setUserRole("customer");
       setTableNumber(tableParam);
+      localStorage.setItem("vrs_customer_table", tableParam);
       setCustomerViewMode("DINE_IN");
       localStorage.setItem("vrs_customer_mode", "DINE_IN");
     } else if (modeParam === "delivery" || deliveryParam === "true") {
@@ -490,12 +530,21 @@ const App = () => {
       setUserRole("customer");
       setCustomerViewMode("DELIVERY");
       localStorage.setItem("vrs_customer_mode", "DELIVERY");
+    } else if (roleParam === "kitchen" || roleParam === "waiter" || roleParam === "admin") {
+      setIsLoggedIn(true);
+      setUserRole(roleParam);
+      localStorage.setItem("isLoggedIn", "true");
+      localStorage.setItem("userRole", roleParam);
     } else {
       const savedLogin = localStorage.getItem("isLoggedIn") === "true";
       const savedRole = localStorage.getItem("userRole");
       if (savedLogin && savedRole) {
         setIsLoggedIn(true);
         setUserRole(savedRole);
+        if (savedRole === "customer") {
+          const savedTable = localStorage.getItem("vrs_customer_table");
+          if (savedTable) setTableNumber(savedTable);
+        }
       }
     }
   }, []);
@@ -516,22 +565,49 @@ const App = () => {
     }
   }, [customerMobile, customers]);
 
-  const triggerTableAssistance = (type) => {
-    if (!tableNumber) return;
+  const triggerTableAssistance = (type, overrideTable) => {
+    const rawTbl = overrideTable !== undefined ? overrideTable : tableNumber;
+    const cleanTbl = String(rawTbl || '').replace(/^[T\s\-]+/i, '').trim();
+    if (!cleanTbl) {
+      setPendingAssistanceType(type);
+      setCustomTableInput("");
+      setShowTablePickerModal(true);
+      return;
+    }
     const newReq = {
       id: "REQ-" + Date.now(),
-      tableNumber: tableNumber.toString(),
+      tableNumber: cleanTbl,
       type, // 'CALL_WAITER' or 'REQUEST_BILL'
       timestamp: new Date().toISOString(),
       status: 'Pending'
     };
-    setTableRequests([newReq, ...tableRequests]);
-    setAssistanceSentAlert(type === 'CALL_WAITER' ? '🔔 Waiter has been notified to attend Table ' + tableNumber : '🧾 Bill request sent to counter!');
-    setTimeout(() => setAssistanceSentAlert(null), 3000);
+    setTableRequests(prev => [newReq, ...prev]);
+    setAssistanceSentAlert(
+      type === 'CALL_WAITER'
+        ? `🔔 Waiter called for Table ${cleanTbl}! Coming right up.`
+        : `🧾 Bill request sent for Table ${cleanTbl}!`
+    );
+    setTimeout(() => setAssistanceSentAlert(null), 3500);
+  };
+
+  const confirmCustomerTable = (chosenTable) => {
+    const clean = String(chosenTable || '').replace(/^[T\s\-]+/i, '').trim();
+    if (!clean) return;
+    setTableNumber(clean);
+    localStorage.setItem("vrs_customer_table", clean);
+    setShowTablePickerModal(false);
+    setCustomTableInput("");
+    if (pendingAssistanceType) {
+      const actionType = pendingAssistanceType;
+      setPendingAssistanceType(null);
+      triggerTableAssistance(actionType, clean);
+    }
   };
 
   const filteredMenu = useMemo(() => {
-    const base = searchQuery ? menu : menu.filter(i => i.category === activeCategory);
+    const base = (searchQuery || activeCategory === 'ALL')
+      ? menu
+      : menu.filter(i => i.category === activeCategory);
     if (!searchQuery) return base;
     return menu.filter(item => 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -727,6 +803,42 @@ const App = () => {
     }
   };
 
+  // Kitchen KOT status progression synced across Kitchen, Waiter, Admin, Customer & Backend
+  const handleKitchenUpdateStatus = (orderId, nextStatus) => {
+    const isPrep = nextStatus === 'Preparing';
+    const isReady = nextStatus === 'Ready';
+    let payloadTakeaway = undefined;
+    let payloadDelivery = undefined;
+
+    setOrders(prev => prev.map(o => {
+      if (o.id !== orderId) return o;
+      const takeawayStatus = isPrep ? 'Kitchen' : (isReady ? 'Ready' : o.takeawayStatus);
+      const currentDel = String(o.deliveryStatus || '').toLowerCase();
+      const shouldSetKitchenDel = o.orderType === 'Delivery' && isPrep && currentDel !== 'dispatched' && currentDel !== 'outfordelivery' && currentDel !== 'delivered';
+      const deliveryStatus = shouldSetKitchenDel ? 'Kitchen' : o.deliveryStatus;
+      payloadTakeaway = takeawayStatus;
+      payloadDelivery = deliveryStatus;
+      return {
+        ...o,
+        status: nextStatus,
+        ...(takeawayStatus ? { takeawayStatus } : {}),
+        ...(deliveryStatus ? { deliveryStatus } : {})
+      };
+    }));
+
+    try {
+      fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: nextStatus,
+          ...(payloadTakeaway ? { takeawayStatus: payloadTakeaway } : {}),
+          ...(payloadDelivery ? { deliveryStatus: payloadDelivery } : {})
+        })
+      }).catch(() => {});
+    } catch (e) {}
+  };
+
   if (!isLoggedIn) {
     return <UnifiedLogin onLogin={(role, initialCustomerMode) => { 
       setIsLoggedIn(true); 
@@ -738,6 +850,22 @@ const App = () => {
         localStorage.setItem("vrs_customer_mode", initialCustomerMode);
       }
     }} settings={settings} />;
+  }
+
+  if (userRole === 'kitchen') {
+    return (
+      <KitchenConsole
+        orders={orders}
+        settings={settings}
+        onUpdateOrderStatus={handleKitchenUpdateStatus}
+        onLogout={() => {
+          setIsLoggedIn(false);
+          setUserRole(null);
+          localStorage.removeItem("isLoggedIn");
+          localStorage.removeItem("userRole");
+        }}
+      />
+    );
   }
 
   if (userRole === 'admin') {
@@ -796,46 +924,54 @@ const App = () => {
           setCustomerViewMode('DINE_IN');
           localStorage.setItem('vrs_customer_mode', 'DINE_IN');
         }}
+        onLogout={() => {
+          setIsLoggedIn(false);
+          setUserRole(null);
+          localStorage.removeItem("isLoggedIn");
+          localStorage.removeItem("userRole");
+        }}
       />
     );
   }
 
   return (
     <div className="app-container">
-      {/* Hero Header */}
-      <div className="hero" style={{ backgroundImage: `linear-gradient(to bottom, rgba(26, 18, 8, 0.4), #1A1208), url(${heroBg})` }}>
-        <div className="hero-content">
-          <div className="hero-top">
-            <ChefHat color="#E8621A" size={24} />
-            <span>Since 1998</span>
-          </div>
-          <h1>{settings.name}</h1>
-          <p>{settings.tagline}</p>
-        </div>
-      </div>
-
-      {/* Switch to Online Delivery Banner */}
-      {isCustomer && (
-        <div 
-          className="delivery-promo-switch-banner"
-          onClick={() => {
-            setCustomerViewMode('DELIVERY');
-            localStorage.setItem('vrs_customer_mode', 'DELIVERY');
-          }}
-        >
-          <div className="dpsb-left">
-            <div className="dpsb-icon-circle">
-              <Bike size={20} color="#EA580C" />
-            </div>
-            <div>
-              <strong>Looking for Home Delivery?</strong>
-              <small>⚡ 30-35 mins delivery • Live tracking like Swiggy / Zomato</small>
+      {/* Customer Hero Header vs Compact Waiter Top Bar */}
+      {isCustomer ? (
+        waiterTab === "Menu" && (
+          <div className="hero" style={{ backgroundImage: `linear-gradient(to bottom, rgba(26, 18, 8, 0.4), #1A1208), url(${heroBg})` }}>
+            <div className="hero-content">
+              <div className="hero-top">
+                <ChefHat color="#E8621A" size={20} />
+                <span>Since 1998</span>
+              </div>
+              <h1>{settings.name}</h1>
+              <p>{settings.tagline}</p>
             </div>
           </div>
-          <button className="btn-go-delivery">
-            <span>Order Online</span>
-            <ArrowRight size={14} />
-          </button>
+        )
+      ) : (
+        <div className="waiter-top-bar">
+          <div className="wtb-brand">
+            <ChefHat color="#E8621A" size={18} />
+            <strong>{settings.name}</strong>
+          </div>
+          <div className="wtb-right">
+            <span className="wtb-role-pill">Waiter</span>
+            <button
+              type="button"
+              className="waiter-logout-btn"
+              title="Logout"
+              onClick={() => {
+                setIsLoggedIn(false);
+                setUserRole(null);
+                localStorage.removeItem("isLoggedIn");
+                localStorage.removeItem("userRole");
+              }}
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -853,59 +989,72 @@ const App = () => {
         </div>
       )}
 
-      {/* Floating Header */}
-      <div className="sticky-header">
-        <div className="header-actions">
-          {!isCustomer && (
-            <div className="table-selector">
-              <Table size={16} />
-              <input type="number" placeholder="Table" value={tableNumber} onChange={e => setTableNumber(e.target.value)} />
+      {/* Floating Header (Single-line Table + Search + Category — Menu view only) */}
+      {(waiterTab === "Menu") && (
+        <div className="sticky-header">
+          <div className="header-actions">
+            {!isCustomer ? (
+              <div className="table-selector" title="Table Number">
+                <Table size={15} color="#64748B" />
+                <input type="number" placeholder="T#" value={tableNumber} onChange={e => setTableNumber(e.target.value)} />
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="customer-table-pill"
+                title="Tap to select or change table number"
+                onClick={() => {
+                  setPendingAssistanceType(null);
+                  setCustomTableInput(String(tableNumber || '').replace(/^[T\s\-]+/i, '').trim());
+                  setShowTablePickerModal(true);
+                }}
+              >
+                {String(tableNumber || '').replace(/^[T\s\-]+/i, '').trim()
+                  ? `T-${String(tableNumber).replace(/^[T\s\-]+/i, '').trim()}`
+                  : 'Table ?'}
+              </button>
+            )}
+            <div className="search-pill">
+              <Search size={15} color="#94A3B8" />
+              <input placeholder="Search dish..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
             </div>
-          )}
-          <div className="search-pill">
-            <Search size={16} />
-            <input placeholder="Search menu items..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+            {!searchQuery && (
+              <select
+                className="category-select"
+                value={activeCategory}
+                onChange={e => setActiveCategory(e.target.value)}
+                aria-label="Filter category"
+              >
+                <option value="ALL">All ({menu.length})</option>
+                {categories.map(cat => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
+          
+          {/* Customer Assistance Action Buttons */}
           {isCustomer && (
-            <div className="customer-table-pill">
-              T-{tableNumber}
+            <div className="customer-assistance-bar">
+              <button className="btn-call-waiter" onClick={() => triggerTableAssistance('CALL_WAITER')}>
+                <Bell size={14} /> Call Waiter
+              </button>
+              <button className="btn-req-bill" onClick={() => triggerTableAssistance('REQUEST_BILL')}>
+                <FileText size={14} /> Request Bill
+              </button>
             </div>
           )}
         </div>
-        
-        {/* Customer Assistance Action Buttons */}
-        {isCustomer && (
-          <div className="customer-assistance-bar">
-            <button className="btn-call-waiter" onClick={() => triggerTableAssistance('CALL_WAITER')}>
-              <Bell size={14} /> Call Waiter
-            </button>
-            <button className="btn-req-bill" onClick={() => triggerTableAssistance('REQUEST_BILL')}>
-              <FileText size={14} /> Request Bill
-            </button>
-          </div>
-        )}
+      )}
 
-        {/* Horizontal Categories */}
-        {!searchQuery && (
-          <div className="category-scroll">
-            {categories.map(cat => (
-              <button 
-                key={cat.name} 
-                className={activeCategory === cat.name ? 'active' : ''}
-                onClick={() => setActiveCategory(cat.name)}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Menu / Orders Toggle */}
+      {/* Menu / Tables / Orders / Calls */}
       {waiterTab === "Menu" ? (
         <div className="menu-section">
           <div className="section-header">
-            <h2>{searchQuery ? 'Search Results' : activeCategory}</h2>
+            <h2>{searchQuery ? 'Search Results' : (activeCategory === 'ALL' ? 'All Dishes' : activeCategory)}</h2>
+            <span className="section-count-pill">{filteredMenu.length}</span>
           </div>
           
           <div className="menu-list">
@@ -930,44 +1079,101 @@ const App = () => {
             ))}
           </div>
         </div>
+      ) : waiterTab === "Tables" ? (
+        <div className="waiter-subview-pad">
+          <LiveTableOverview
+            orders={orders}
+            onSelectTable={(tblNo, ord) => {
+              setTableNumber(tblNo);
+              setOrderType("Dine-in");
+              if (ord) {
+                const newCart = {};
+                ord.items.forEach(i => newCart[i.id] = i.quantity);
+                setCart(newCart);
+                setEditingOrderId(ord.id);
+                setCustomerMobile(ord.customerMobile || "");
+                setCustomerName(ord.customerName || "");
+                setWaiterTab("Menu");
+                setShowCart(true);
+              } else {
+                setEditingOrderId(null);
+                setWaiterTab("Menu");
+              }
+            }}
+            onTransferTable={(fromTable, toTable) => {
+              setOrders(prev => prev.map(o => {
+                if (o.tableNumber && o.status !== 'Billed' && o.status !== 'Cancelled') {
+                  const clean = String(o.tableNumber).replace(/^[T\s\-]+/, '').trim();
+                  if (clean === String(fromTable)) {
+                    return { ...o, tableNumber: String(toTable) };
+                  }
+                }
+                return o;
+              }));
+            }}
+            onPrintBill={(ord) => {
+              const tbl = String(ord.tableNumber || '').replace(/^[T\s\-]+/, '').trim() || '1';
+              const newReq = {
+                id: "REQ-" + Date.now(),
+                tableNumber: tbl,
+                type: 'REQUEST_BILL',
+                timestamp: new Date().toISOString(),
+                status: 'Pending'
+              };
+              setTableRequests([newReq, ...tableRequests]);
+              alert(`🧾 Bill request for Table ${tbl} sent to Admin counter!`);
+            }}
+          />
+        </div>
+      ) : waiterTab === "Calls" ? (
+        <div className="waiter-subview-pad">
+          <CustomerAssistance
+            requests={tableRequests}
+            onResolveRequest={(reqId) => {
+              setTableRequests(tableRequests.map(r => r.id === reqId ? { ...r, status: 'Resolved', resolvedAt: new Date().toISOString() } : r));
+            }}
+            onClearAll={() => setTableRequests(tableRequests.filter(r => r.status !== 'Resolved'))}
+          />
+        </div>
       ) : (
-        <div className="active-orders-section" style={{padding: '20px'}}>
-          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px'}}>
-            <h2 style={{fontSize: '1.25rem', fontWeight: '800', color: '#0F172A', margin: 0}}>Active Orders</h2>
+        <div className="active-orders-section" style={{padding: '16px 14px 140px'}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
+            <h2 style={{fontFamily: 'inherit', fontSize: '1.15rem', fontWeight: '800', color: '#0F172A', margin: 0}}>
+              {isCustomer ? `My Order (Table ${tableNumber})` : 'Active Orders'}
+            </h2>
             <span style={{
-              fontSize: '0.8rem',
+              fontSize: '0.75rem',
               fontWeight: '700',
               background: '#FFF7ED',
               color: '#EA580C',
               padding: '4px 10px',
-              borderRadius: '50px',
+              borderRadius: '999px',
               border: '1px solid #FFEDD5'
             }}>
-              {activeWaiterOrders.length} {activeWaiterOrders.length === 1 ? 'Live Table' : 'Live Tables'}
+              {(isCustomer ? customerTableOrders : activeWaiterOrders).length} {(isCustomer ? customerTableOrders : activeWaiterOrders).length === 1 ? (isCustomer ? 'Order' : 'Table') : (isCustomer ? 'Orders' : 'Tables')}
             </span>
           </div>
 
           <div className="order-list">
-            {activeWaiterOrders.length === 0 ? (
+            {(isCustomer ? customerTableOrders : activeWaiterOrders).length === 0 ? (
               <div style={{
                 textAlign: 'center',
-                padding: '44px 20px',
+                padding: '36px 20px',
                 background: '#FFFFFF',
-                borderRadius: '20px',
+                borderRadius: '16px',
                 border: '1.5px dashed #E2E8F0',
-                marginTop: '10px',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.02)'
+                marginTop: '6px'
               }}>
-                <div style={{ fontSize: '2.4rem', marginBottom: '10px' }}>🧾</div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0F172A', margin: '0 0 6px 0' }}>
-                  No Active Orders
+                <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🧾</div>
+                <h3 style={{ fontFamily: 'inherit', fontSize: '1rem', fontWeight: '800', color: '#0F172A', margin: '0 0 4px 0' }}>
+                  {isCustomer ? 'No Active Order Yet' : 'No Active Orders'}
                 </h3>
-                <p style={{ fontSize: '0.85rem', color: '#64748B', margin: 0, lineHeight: 1.5 }}>
-                  All bills have been settled & closed by the admin.
+                <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>
+                  {isCustomer ? 'Add dishes from the Menu to place your table order.' : 'All bills have been settled & closed by admin.'}
                 </p>
               </div>
             ) : (
-              activeWaiterOrders.map(o => {
+              (isCustomer ? customerTableOrders : activeWaiterOrders).map(o => {
                 const cleanTable = String(o.tableNumber || '').replace(/^-+/, '').trim();
                 const displayTitle = o.orderType === 'Takeaway' 
                   ? `Token #${o.tokenNumber || o.id}` 
@@ -977,62 +1183,89 @@ const App = () => {
                 return (
                   <div key={o.id} className="order-card" style={{
                     background: 'white', 
-                    padding: '16px', 
-                    borderRadius: '16px', 
-                    marginBottom: '12px', 
-                    border: '1px solid #F1F5F9',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.03)'
+                    padding: '14px', 
+                    borderRadius: '14px', 
+                    marginBottom: '10px', 
+                    border: '1px solid #EEF2F6',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                   }}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                      <strong style={{fontSize: '1rem', color: '#0F172A'}}>{displayTitle} ({o.orderType || 'Dine-in'})</strong>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px'}}>
+                      <div style={{display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0}}>
+                        <strong style={{fontSize: '0.96rem', fontWeight: '800', color: '#0F172A'}}>{displayTitle}</strong>
+                        <span style={{fontSize: '0.72rem', fontWeight: '700', color: '#64748B'}}>#{o.id}</span>
+                      </div>
                       <span style={{
-                        fontSize: '0.78rem',
-                        fontWeight: '700',
+                        fontSize: '0.72rem',
+                        fontWeight: '800',
                         color: displayStatus === 'Preparing' ? '#D97706' : (displayStatus === 'Ready' ? '#059669' : (displayStatus === 'Billed' ? '#64748B' : '#EA580C')),
                         background: displayStatus === 'Preparing' ? '#FEF3C7' : (displayStatus === 'Ready' ? '#D1FAE5' : (displayStatus === 'Billed' ? '#F1F5F9' : '#FFF7ED')),
-                        padding: '4px 10px',
-                        borderRadius: '50px'
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        flexShrink: 0
                       }}>
                         {displayStatus}
                       </span>
                     </div>
-                    <div style={{fontSize: '0.9rem', margin: '8px 0', color: '#334155', lineHeight: 1.4}}>
+                    <div style={{fontSize: '0.84rem', margin: '8px 0 10px', color: '#334155', background: '#F8FAFC', padding: '8px 10px', borderRadius: '9px', lineHeight: 1.4}}>
                       {o.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
                     </div>
-                    {o.customerMobile && (
-                      <div style={{fontSize: '0.8rem', color: '#EA580C', fontWeight: '600', marginBottom: '8px'}}>
-                        📱 {o.customerName} ({o.customerMobile})
+                    {isCustomer ? (
+                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px'}}>
+                        <strong style={{fontSize: '0.96rem', color: '#0F172A'}}>Total: ₹{o.netTotal || o.total}</strong>
+                        <button
+                          type="button"
+                          onClick={() => triggerTableAssistance('REQUEST_BILL')}
+                          style={{
+                            background: '#0F172A',
+                            color: 'white',
+                            border: 'none',
+                            padding: '8px 14px',
+                            borderRadius: '9px',
+                            fontWeight: '700',
+                            fontSize: '0.8rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Request Bill
+                        </button>
                       </div>
+                    ) : (
+                      <>
+                        {o.customerMobile && (
+                          <div style={{fontSize: '0.76rem', color: '#EA580C', fontWeight: '600', marginBottom: '8px'}}>
+                            {o.customerName || 'Guest'} • {o.customerMobile}
+                          </div>
+                        )}
+                        <button 
+                          className="btn-edit-order" 
+                          style={{
+                            width: '100%',
+                            background: '#EA580C', 
+                            color: 'white', 
+                            border: 'none', 
+                            padding: '10px 14px', 
+                            borderRadius: '10px', 
+                            fontWeight: '800', 
+                            fontSize: '0.84rem',
+                            cursor: 'pointer'
+                          }}
+                          onClick={() => {
+                            const newCart = {};
+                            o.items.forEach(i => newCart[i.id] = i.quantity);
+                            setCart(newCart);
+                            setTableNumber(cleanTable || o.tableNumber);
+                            setEditingOrderId(o.id);
+                            setCustomerMobile(o.customerMobile || "");
+                            setCustomerName(o.customerName || "");
+                            setOrderType(o.orderType || "Dine-in");
+                            setWaiterTab("Menu");
+                            setShowCart(true);
+                          }}
+                        >
+                          Edit / Add Items
+                        </button>
+                      </>
                     )}
-                    <button 
-                      className="btn-edit-order" 
-                      style={{
-                        background: '#EA580C', 
-                        color: 'white', 
-                        border: 'none', 
-                        padding: '9px 18px', 
-                        borderRadius: '10px', 
-                        fontWeight: '700', 
-                        fontSize: '0.88rem',
-                        marginTop: '4px',
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 8px rgba(234, 88, 12, 0.25)'
-                      }}
-                      onClick={() => {
-                        const newCart = {};
-                        o.items.forEach(i => newCart[i.id] = i.quantity);
-                        setCart(newCart);
-                        setTableNumber(cleanTable || o.tableNumber);
-                        setEditingOrderId(o.id);
-                        setCustomerMobile(o.customerMobile || "");
-                        setCustomerName(o.customerName || "");
-                        setOrderType(o.orderType || "Dine-in");
-                        setWaiterTab("Menu");
-                        setShowCart(true);
-                      }}
-                    >
-                      Edit / Add Items
-                    </button>
                   </div>
                 );
               })
@@ -1057,17 +1290,62 @@ const App = () => {
         )}
       </AnimatePresence>
 
-      {/* Bottom Navigation for Staff */}
-      {!isCustomer && (
+      {/* Bottom Navigation (Waiter vs Customer) */}
+      {!isCustomer ? (
         <div className="bottom-nav">
-          <button className={`nav-item ${waiterTab === 'Menu' ? 'active' : ''}`} onClick={() => setWaiterTab('Menu')}><UtensilsCrossed size={22} /><span>Menu</span></button>
-          <button className={`nav-item ${waiterTab === 'Orders' ? 'active' : ''}`} onClick={() => setWaiterTab('Orders')}><Clock size={22} /><span>Last Orders</span></button>
-          <button className="nav-item" onClick={() => { 
-            setIsLoggedIn(false); 
-            setUserRole(null); 
-            localStorage.removeItem("isLoggedIn");
-            localStorage.removeItem("userRole");
-          }}><LogOut size={22} /><span>Logout</span></button>
+          <button className={`nav-item ${waiterTab === 'Menu' ? 'active' : ''}`} onClick={() => setWaiterTab('Menu')}>
+            <UtensilsCrossed size={20} />
+            <span>Menu</span>
+          </button>
+          <button className={`nav-item ${waiterTab === 'Tables' ? 'active' : ''}`} onClick={() => setWaiterTab('Tables')}>
+            <Table size={20} />
+            <span>Tables</span>
+            {busyTablesCount > 0 && <span className="nav-badge-pill">{busyTablesCount}</span>}
+          </button>
+          <button className={`nav-item ${waiterTab === 'Orders' ? 'active' : ''}`} onClick={() => setWaiterTab('Orders')}>
+            <Clock size={20} />
+            <span>Last Orders</span>
+            {activeWaiterOrders.length > 0 && <span className="nav-badge-pill">{activeWaiterOrders.length}</span>}
+          </button>
+          <button className={`nav-item ${waiterTab === 'Calls' ? 'active' : ''}`} onClick={() => setWaiterTab('Calls')}>
+            <Bell size={20} />
+            <span>Calls</span>
+            {pendingCallsCount > 0 && <span className="nav-badge-pill alert">{pendingCallsCount}</span>}
+          </button>
+        </div>
+      ) : (
+        <div className="bottom-nav">
+          <button className={`nav-item ${waiterTab === 'Menu' ? 'active' : ''}`} onClick={() => setWaiterTab('Menu')}>
+            <UtensilsCrossed size={20} />
+            <span>Menu</span>
+          </button>
+          <button className={`nav-item ${waiterTab === 'Orders' ? 'active' : ''}`} onClick={() => setWaiterTab('Orders')}>
+            <Clock size={20} />
+            <span>My Order</span>
+            {customerTableOrders.length > 0 && <span className="nav-badge-pill">{customerTableOrders.length}</span>}
+          </button>
+          <button
+            className="nav-item"
+            onClick={() => {
+              setCustomerViewMode('DELIVERY');
+              localStorage.setItem('vrs_customer_mode', 'DELIVERY');
+            }}
+          >
+            <Bike size={20} />
+            <span>Delivery</span>
+          </button>
+          <button
+            className="nav-item"
+            onClick={() => {
+              setIsLoggedIn(false);
+              setUserRole(null);
+              localStorage.removeItem("isLoggedIn");
+              localStorage.removeItem("userRole");
+            }}
+          >
+            <LogOut size={20} />
+            <span>Exit</span>
+          </button>
         </div>
       )}
 
@@ -1236,116 +1514,215 @@ const App = () => {
         )}
       </AnimatePresence>
 
+      {/* Table Number Picker Modal (Customer Dine-In) */}
+      <AnimatePresence>
+        {showTablePickerModal && (
+          <div className="cart-overlay" onClick={() => { setShowTablePickerModal(false); setPendingAssistanceType(null); }}>
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              className="cart-sheet"
+              style={{ maxHeight: '80vh', padding: '18px 16px 24px' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="sheet-header" style={{ marginBottom: 10 }}>
+                <h2 style={{ fontSize: '1.08rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
+                  {pendingAssistanceType === 'CALL_WAITER'
+                    ? 'Select Your Table to Call Waiter'
+                    : pendingAssistanceType === 'REQUEST_BILL'
+                      ? 'Select Your Table to Request Bill'
+                      : 'Select Your Table Number'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => { setShowTablePickerModal(false); setPendingAssistanceType(null); }}
+                  style={{ background: '#F1F5F9', border: 'none', width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                >
+                  <X size={18} color="#475569" />
+                </button>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: '#64748B' }}>
+                Tap your table number below so our waiter knows where to assist you.
+              </p>
+              <div className="tbl-picker-grid">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => {
+                  const isSelected = String(tableNumber || '').replace(/^[T\s\-]+/i, '').trim() === String(num);
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`tbl-picker-btn ${isSelected ? 'active' : ''}`}
+                      onClick={() => confirmCustomerTable(num)}
+                    >
+                      T-{num}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="tbl-custom-row">
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Or enter table # (e.g. 14)"
+                  value={customTableInput}
+                  onChange={e => setCustomTableInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && customTableInput.trim()) confirmCustomerTable(customTableInput); }}
+                />
+                <button
+                  type="button"
+                  disabled={!customTableInput.trim()}
+                  onClick={() => confirmCustomerTable(customTableInput)}
+                >
+                  Confirm
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <style>{`
-        .hero { height: 180px; background-size: cover; display: flex; align-items: flex-end; padding: 20px; }
-        .hero-top { display: flex; align-items: center; gap: 8px; font-size: 0.7rem; color: #E8621A; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
-        .hero h1 { color: white; font-size: 1.8rem; line-height: 1; }
-        .hero p { color: #AAA; font-size: 0.9rem; margin-top: 4px; }
+        .waiter-top-bar { display: flex; justify-content: space-between; align-items: center; background: #1A1208; color: white; padding: 10px 14px; }
+        .wtb-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .wtb-brand strong { font-size: 0.96rem; font-weight: 800; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wtb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .wtb-role-pill { font-size: 0.7rem; font-weight: 800; color: #FDBA74; background: rgba(232, 98, 26, 0.22); border: 1px solid rgba(232, 98, 26, 0.4); padding: 3px 9px; border-radius: 999px; flex-shrink: 0; }
+        .waiter-logout-btn { background: rgba(239, 68, 68, 0.18); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.35); width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .waiter-subview-pad { padding: 12px 12px 140px; }
+
+        .hero { position: relative; height: 155px; background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: 16px; }
+        .hero-exit-btn { position: absolute; top: 12px; right: 12px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22); padding: 5px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+        .hero-top { display: flex; align-items: center; gap: 6px; font-size: 0.68rem; color: #E8621A; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+        .hero h1 { color: white; font-size: 1.5rem; line-height: 1.05; margin: 0; }
+        .hero p { color: #CBD5E1; font-size: 0.8rem; margin-top: 3px; }
 
         .menu-only-banner { background: #FEF3C7; color: #92400E; padding: 10px 16px; font-size: 0.85rem; border-bottom: 1px solid #FDE68A; text-align: center; }
-        .assistance-alert-banner { background: #DCFCE7; color: #166534; padding: 10px 16px; font-size: 0.85rem; font-weight: 700; text-align: center; border-bottom: 1px solid #BBF7D0; }
+        .assistance-alert-banner { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2500; width: min(92vw, 400px); background: #065F46; color: #FFFFFF; padding: 11px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; text-align: center; box-shadow: 0 10px 26px rgba(6, 95, 70, 0.35); border: 1px solid #10B981; }
 
         .delivery-promo-switch-banner {
           background: #FFF7ED;
           border: 1px solid #FFEDD5;
-          padding: 12px 18px;
-          margin: 12px;
-          border-radius: 16px;
+          padding: 9px 12px;
+          margin: 10px 12px;
+          border-radius: 12px;
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 10px;
           cursor: pointer;
-          box-shadow: 0 4px 14px rgba(234, 88, 12, 0.08);
-          transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .delivery-promo-switch-banner:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 18px rgba(234, 88, 12, 0.15);
+          box-shadow: 0 2px 8px rgba(234, 88, 12, 0.06);
         }
         .dpsb-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
         }
         .dpsb-icon-circle {
-          width: 40px;
-          height: 40px;
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
           background: #FFEDD5;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+        }
+        .dpsb-text {
+          min-width: 0;
         }
         .dpsb-left strong {
           display: block;
-          font-size: 0.92rem;
+          font-size: 0.86rem;
+          font-weight: 800;
           color: #9A3412;
+          line-height: 1.2;
         }
         .dpsb-left small {
-          font-size: 0.75rem;
+          display: block;
+          font-size: 0.72rem;
           color: #C2410C;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .btn-go-delivery {
           background: #EA580C;
           color: white;
           border: none;
-          padding: 8px 16px;
-          border-radius: 50px;
+          padding: 7px 12px;
+          border-radius: 999px;
           font-weight: 800;
-          font-size: 0.8rem;
-          display: flex;
+          font-size: 0.75rem;
+          display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
+          white-space: nowrap;
+          flex-shrink: 0;
           cursor: pointer;
         }
 
-        .sticky-header { position: sticky; top: 0; background: white; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-        .header-actions { display: flex; padding: 12px; gap: 10px; }
-        .table-selector { background: #F5F5F5; border-radius: 12px; display: flex; align-items: center; padding: 0 10px; flex: 0 0 80px; }
-        .table-selector input { border: none; background: transparent; width: 100%; padding: 10px 5px; font-weight: 700; outline: none; }
-        .search-pill { background: #F5F5F5; border-radius: 12px; display: flex; align-items: center; padding: 0 12px; flex: 1; }
-        .search-pill input { border: none; background: transparent; width: 100%; padding: 10px; outline: none; font-size: 0.9rem; }
+        .sticky-header { position: sticky; top: 0; background: white; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-bottom: 1px solid #F1F5F9; }
+        .header-actions { display: flex; align-items: center; padding: 10px 12px; gap: 7px; }
+        .table-selector { background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 10px; display: flex; align-items: center; gap: 4px; padding: 0 8px; flex: 0 0 66px; height: 38px; }
+        .table-selector input { border: none; background: transparent; width: 100%; min-width: 0; padding: 6px 2px; font-size: 0.84rem; font-weight: 800; color: #0F172A; outline: none; }
+        .search-pill { background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 10px; display: flex; align-items: center; gap: 6px; padding: 0 10px; flex: 1; min-width: 0; height: 38px; }
+        .search-pill input { border: none; background: transparent; width: 100%; min-width: 0; padding: 6px 0; outline: none; font-size: 0.84rem; font-weight: 600; color: #0F172A; }
+        .category-select { height: 38px; max-width: 118px; flex-shrink: 0; border-radius: 10px; border: 1.5px solid #E2E8F0; background: #FFFFFF; padding: 0 8px; font-size: 0.78rem; font-weight: 700; color: #0F172A; outline: none; cursor: pointer; }
         
-        .customer-table-pill { background: #E8621A; color: white; padding: 8px 15px; border-radius: 12px; font-weight: 800; }
-        .customer-assistance-bar { display: flex; gap: 8px; padding: 0 12px 10px; }
-        .btn-call-waiter { flex: 1; background: #FEF08A; color: #854D0E; border: 1px solid #FDE047; padding: 8px; border-radius: 10px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-        .btn-req-bill { flex: 1; background: #BFDBFE; color: #1E40AF; border: 1px solid #93C5FD; padding: 8px; border-radius: 10px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+        .customer-table-pill { background: #E8621A; color: white; padding: 0 11px; height: 38px; display: inline-flex; align-items: center; border-radius: 10px; font-weight: 800; font-size: 0.8rem; flex-shrink: 0; border: none; cursor: pointer; white-space: nowrap; }
+        .tbl-picker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .tbl-picker-btn { height: 42px; border-radius: 10px; border: 1.5px solid #E2E8F0; background: #F8FAFC; color: #0F172A; font-weight: 800; font-size: 0.86rem; cursor: pointer; }
+        .tbl-picker-btn.active { background: #E8621A; color: #FFFFFF; border-color: #E8621A; }
+        .tbl-custom-row { display: flex; gap: 8px; }
+        .tbl-custom-row input { flex: 1; min-width: 0; height: 40px; border-radius: 10px; border: 1.5px solid #E2E8F0; padding: 0 12px; font-size: 0.86rem; font-weight: 700; outline: none; }
+        .tbl-custom-row input:focus { border-color: #E8621A; }
+        .tbl-custom-row button { background: #0F172A; color: #FFFFFF; border: none; padding: 0 16px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
+        .tbl-custom-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .customer-assistance-bar { display: flex; gap: 8px; padding: 0 12px 9px; }
+        .btn-call-waiter { flex: 1; background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; padding: 7px 10px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+        .btn-req-bill { flex: 1; background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; padding: 7px 10px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
 
         .category-scroll { display: flex; overflow-x: auto; padding: 0 12px 12px; gap: 8px; }
         .category-scroll button { flex: 0 0 auto; padding: 8px 16px; border-radius: 50px; border: 1px solid #EEE; background: white; font-size: 0.8rem; font-weight: 600; color: #666; }
         .category-scroll button.active { background: var(--primary); color: white; border-color: var(--primary); }
 
-        .menu-section { padding: 20px 16px; }
-        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .section-header h2 { font-size: 1.1rem; color: #333; }
+        .menu-section { padding: 12px 12px 140px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .section-header h2 { font-family: inherit; font-size: 0.95rem; font-weight: 800; color: #0F172A; margin: 0; }
+        .section-count-pill { font-size: 0.72rem; font-weight: 700; color: #64748B; background: #FFFFFF; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 999px; }
 
-        .menu-card { background: white; border-radius: 16px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #F0F0F0; }
-        .item-info { display: flex; flex-direction: column; gap: 2px; }
-        .dot-name { display: flex; align-items: center; gap: 8px; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .menu-card { background: white; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); border: 1px solid #EEF2F6; }
+        .item-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+        .dot-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .dot.veg { background: #2e7d32; box-shadow: 0 0 0 2px white, 0 0 0 3px #2e7d32; }
         .dot.non-veg { background: #c62828; box-shadow: 0 0 0 2px white, 0 0 0 3px #c62828; }
-        .item-no { font-size: 0.7rem; color: #999; font-weight: 700; background: #F5F5F5; padding: 2px 6px; border-radius: 4px; }
-        .price-and-actions { display: flex; align-items: center; gap: 16px; }
-        .item-name { font-weight: 600; font-size: 0.95rem; }
-        .item-price { color: var(--primary); font-weight: 700; font-size: 0.95rem; }
+        .item-no { font-size: 0.68rem; color: #64748B; font-weight: 700; background: #F1F5F9; padding: 2px 6px; border-radius: 5px; flex-shrink: 0; }
+        .price-and-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .item-name { font-weight: 700; font-size: 0.88rem; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item-price { color: var(--primary); font-weight: 800; font-size: 0.88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-        .qty-ctrl { display: flex; align-items: center; gap: 12px; background: #FFF5F0; border-radius: 10px; padding: 4px; }
-        .qty-ctrl button { background: var(--primary); color: white; border: none; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-        .qty-ctrl span { font-weight: 700; min-width: 20px; text-align: center; }
-        .btn-add { background: white; border: 1px solid var(--primary); color: var(--primary); padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.8rem; }
+        .qty-ctrl { display: flex; align-items: center; gap: 8px; background: #FFF5F0; border-radius: 9px; padding: 3px; }
+        .qty-ctrl button { background: var(--primary); color: white; border: none; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .qty-ctrl span { font-weight: 800; font-size: 0.84rem; min-width: 18px; text-align: center; }
+        .btn-add { background: white; border: 1.5px solid var(--primary); color: var(--primary); padding: 6px 14px; border-radius: 9px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
 
-        .floating-cart { position: fixed; bottom: 85px; left: 16px; right: 16px; z-index: 1000; }
+        .floating-cart { position: fixed; bottom: 72px; left: 14px; right: 14px; z-index: 1000; }
         .cart-pill { background: var(--accent); color: white; padding: 12px 20px; border-radius: 50px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(0,0,0,0.3); cursor: pointer; }
         .cart-badge { background: var(--primary); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
         .cart-text { flex: 1; margin-left: 12px; display: flex; flex-direction: column; }
         .cart-text span { font-weight: 700; font-size: 0.95rem; }
         .cart-text small { opacity: 0.7; font-size: 0.75rem; }
 
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px; border-top: 1px solid #EEE; z-index: 999; }
-        .nav-item { border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #999; cursor: pointer; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 8px 6px; border-top: 1px solid #EEF2F6; box-shadow: 0 -2px 10px rgba(15,23,42,0.04); z-index: 999; }
+        .nav-item { position: relative; border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #64748B; cursor: pointer; padding: 4px 10px; }
         .nav-item.active { color: var(--primary); }
-        .nav-item span { font-size: 0.65rem; font-weight: 600; }
+        .nav-item span { font-size: 0.68rem; font-weight: 700; }
+        .nav-badge-pill { position: absolute; top: 0; right: 4px; background: var(--primary); color: white; font-size: 0.62rem; font-weight: 800; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+        .nav-badge-pill.alert { background: #DC2626; }
 
         .modal-bg { position: fixed; top: 0; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.5); z-index: 2000; display: flex; flex-direction: column; justify-content: flex-end; }
         .sheet { position: relative; width: 100%; box-sizing: border-box; background: white; border-radius: 24px 24px 0 0; padding: 18px 18px 28px; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; }
@@ -1619,75 +1996,241 @@ const MenuCard = ({ item, isWaiter, qty, onAdd, onRemove }) => (
 const UnifiedLogin = ({ onLogin, settings }) => {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
+  const [loginError, setLoginError] = useState("");
 
-  const handleLogin = () => {
-    if (user === "admin" && pass === "vrs2024") {
+  const handleLogin = (e) => {
+    if (e) e.preventDefault();
+    const u = user.trim().toLowerCase();
+    if (u === "admin" && pass === "vrs2024") {
+      setLoginError("");
       onLogin('admin');
-    } else if (user === "waiter" && pass === "waiter") {
+    } else if (u === "waiter" && pass === "waiter") {
+      setLoginError("");
       onLogin('waiter');
+    } else if (u === "kitchen" && pass === "kitchen") {
+      setLoginError("");
+      onLogin('kitchen');
     } else {
-      alert("Invalid credentials! Try 'admin'/'vrs2024' or 'waiter'/'waiter'");
+      setLoginError("Invalid username or password (admin / waiter / kitchen)");
     }
   };
 
   return (
-    <div className="login-screen" style={{minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', padding: '20px'}}>
-      <div className="login-box" style={{background: 'white', padding: '40px 30px', borderRadius: '30px', boxShadow: '0 10px 40px rgba(0,0,0,0.05)', width: '100%', maxWidth: '420px', textAlign: 'center'}}>
-        <ChefHat size={60} color="#E8621A" style={{marginBottom: '15px'}} />
-        <h1 style={{fontSize: '1.8rem', marginBottom: '6px'}}>{settings.name}</h1>
-        <p style={{color: '#666', marginBottom: '24px'}}>{settings.tagline || "Fresh & Tasty Dhaba Cuisine"}</p>
+    <div className="unified-login-screen">
+      <div className="unified-login-card">
+        <div className="ulc-brand-badge">
+          <ChefHat size={28} color="#EA580C" />
+        </div>
+        <h1 className="ulc-title">{settings.name}</h1>
+        <p className="ulc-tagline">{settings.tagline || "Fresh & Tasty Dhaba Cuisine"}</p>
 
-        {/* Customer Direct Entry Options */}
-        <div style={{ background: '#FFF7ED', border: '1px solid #FFEDD5', borderRadius: '16px', padding: '16px', marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <span style={{ fontSize: '0.78rem', color: '#9A3412', fontWeight: '800', letterSpacing: '0.5px' }}>CUSTOMER QUICK ACCESS</span>
-          
+        {/* Customer Entry */}
+        <div className="ulc-customer-box">
+          <span className="ulc-section-label">Customer Access</span>
+
           <button 
             type="button"
+            className="ulc-btn-delivery"
             onClick={() => onLogin('customer', 'DELIVERY')}
-            style={{ width: '100%', padding: '14px', borderRadius: '12px', border: 'none', background: '#EA580C', color: 'white', fontWeight: '800', fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(234, 88, 12, 0.3)' }}
           >
             <Bike size={18} />
-            <span>Order Online Delivery (Swiggy / Zomato Style)</span>
+            <span>Order Online Delivery</span>
           </button>
 
           <button 
             type="button"
+            className="ulc-btn-dinein"
             onClick={() => onLogin('customer', 'DINE_IN')}
-            style={{ width: '100%', padding: '11px', borderRadius: '12px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontWeight: '700', fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
           >
-            <UtensilsCrossed size={15} />
-            <span>Browse Dine-In / Table Menu</span>
+            <UtensilsCrossed size={16} />
+            <span>Dine-In / Table Menu</span>
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', margin: '20px 0', color: '#94A3B8' }}>
-          <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }} />
-          <span style={{ padding: '0 10px', fontSize: '0.75rem', fontWeight: '700' }}>OR STAFF SIGN IN</span>
-          <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }} />
+        <div className="ulc-divider">
+          <span />
+          <small>STAFF SIGN IN</small>
+          <span />
         </div>
-        
-        <input 
-          placeholder="Staff Username (admin / waiter)" 
-          value={user} 
-          onChange={e => setUser(e.target.value)} 
-          style={{width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '12px', outline: 'none', fontSize: '0.9rem'}} 
-        />
-        <input 
-          type="password" 
-          placeholder="Password" 
-          value={pass} 
-          onChange={e => setPass(e.target.value)} 
-          style={{width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '20px', outline: 'none', fontSize: '0.9rem'}} 
-        />
-        
-        <button 
-          onClick={handleLogin} 
-          className="btn-primary" 
-          style={{width: '100%', padding: '14px', borderRadius: '12px', border: 'none', background: '#1E293B', color: 'white', fontSize: '0.95rem', fontWeight: '700', cursor: 'pointer'}}
-        >
-          Sign In to Staff Console
-        </button>
+
+        <form onSubmit={handleLogin} className="ulc-staff-form" autoComplete="off">
+          <input 
+            name="staff_username"
+            autoComplete="off"
+            placeholder="Username (admin / waiter / kitchen)" 
+            value={user} 
+            onChange={e => { setUser(e.target.value); setLoginError(""); }} 
+          />
+          <input 
+            name="staff_passcode"
+            type="password" 
+            autoComplete="new-password"
+            placeholder="Password" 
+            value={pass} 
+            onChange={e => { setPass(e.target.value); setLoginError(""); }} 
+          />
+
+          {loginError && <p className="ulc-error-msg">{loginError}</p>}
+
+          <button type="submit" className="ulc-btn-signin">
+            Sign In
+          </button>
+        </form>
       </div>
+
+      <style>{`
+        .unified-login-screen {
+          min-height: 100vh;
+          min-height: 100dvh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #F8FAFC;
+          padding: 16px;
+          box-sizing: border-box;
+        }
+        .unified-login-card {
+          background: #FFFFFF;
+          width: 100%;
+          max-width: 400px;
+          border-radius: 22px;
+          padding: 26px 20px 22px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+          text-align: center;
+          box-sizing: border-box;
+        }
+        .ulc-brand-badge {
+          width: 54px;
+          height: 54px;
+          border-radius: 16px;
+          background: #FFF7ED;
+          border: 1px solid #FFEDD5;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 12px;
+        }
+        .ulc-title {
+          font-family: inherit;
+          font-size: 1.45rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 4px;
+        }
+        .ulc-tagline {
+          font-size: 0.84rem;
+          color: #64748B;
+          margin: 0 0 18px;
+        }
+        .ulc-customer-box {
+          background: #FFFBF7;
+          border: 1px solid #FFEDD5;
+          border-radius: 16px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .ulc-section-label {
+          font-size: 0.7rem;
+          font-weight: 800;
+          color: #C2410C;
+          text-transform: uppercase;
+          letter-spacing: 0.6px;
+          margin-bottom: 2px;
+        }
+        .ulc-btn-delivery {
+          width: 100%;
+          padding: 12px 14px;
+          border-radius: 12px;
+          border: none;
+          background: #EA580C;
+          color: #FFFFFF;
+          font-weight: 800;
+          font-size: 0.9rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          white-space: nowrap;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+        }
+        .ulc-btn-dinein {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #1E293B;
+          font-weight: 700;
+          font-size: 0.86rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          white-space: nowrap;
+          cursor: pointer;
+        }
+        .ulc-divider {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 16px 0 14px;
+          color: #94A3B8;
+        }
+        .ulc-divider span {
+          flex: 1;
+          height: 1px;
+          background: #E2E8F0;
+        }
+        .ulc-divider small {
+          font-size: 0.7rem;
+          font-weight: 800;
+          letter-spacing: 0.5px;
+        }
+        .ulc-staff-form {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .ulc-staff-form input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 11px 13px;
+          border-radius: 11px;
+          border: 1.5px solid #E2E8F0;
+          background: #F8FAFC;
+          font-size: 0.88rem;
+          font-weight: 600;
+          color: #0F172A;
+          outline: none;
+        }
+        .ulc-staff-form input:focus {
+          border-color: #EA580C;
+          background: #FFFFFF;
+        }
+        .ulc-error-msg {
+          font-size: 0.75rem;
+          font-weight: 700;
+          color: #DC2626;
+          margin: 0;
+          text-align: left;
+        }
+        .ulc-btn-signin {
+          width: 100%;
+          padding: 12px;
+          border-radius: 12px;
+          border: none;
+          background: #0F172A;
+          color: #FFFFFF;
+          font-size: 0.92rem;
+          font-weight: 800;
+          cursor: pointer;
+          margin-top: 2px;
+        }
+      `}</style>
     </div>
   );
 };
@@ -2249,6 +2792,7 @@ const MenuMgmt = ({ menu, setMenu }) => {
           );
         })}
       </div>
+
       <style>{`
         .edit-box { background: white; padding: 20px; border-radius: 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
         .edit-box input { background: #F5F5F5; border: none; padding: 12px; border-radius: 10px; font-family: inherit; }

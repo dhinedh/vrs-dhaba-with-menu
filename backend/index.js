@@ -17,10 +17,50 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log("Connected to MongoDB Atlas"))
-  .catch(err => console.error("MongoDB Connection Error:", err));
+// MongoDB Connection (cached for serverless + local Express)
+let cachedConn = null;
+async function ensureDbConnected() {
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (!process.env.MONGODB_URI) return null;
+  if (!cachedConn) {
+    cachedConn = mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 8000
+    }).then(conn => {
+      console.log("Connected to MongoDB Atlas");
+      return conn;
+    }).catch(err => {
+      cachedConn = null;
+      console.error("MongoDB Connection Error:", err.message);
+      return null;
+    });
+  }
+  await cachedConn;
+  return mongoose.connection;
+}
+
+ensureDbConnected();
+
+app.use('/api', async (req, res, next) => {
+  await ensureDbConnected();
+  next();
+});
+
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'VRS Garden Dhaba Backend API',
+    dbConnected: mongoose.connection.readyState === 1
+  });
+});
+
+app.get('/api/health', async (req, res) => {
+  await ensureDbConnected();
+  res.json({
+    ok: true,
+    service: 'VRS Garden Dhaba Backend API',
+    dbConnected: mongoose.connection.readyState === 1
+  });
+});
 
 // --- SCHEMAS & MODELS ---
 const menuSchema = new mongoose.Schema({
@@ -212,6 +252,7 @@ app.patch('/api/orders/:id/status', async (req, res) => {
     const update = { status: req.body.status };
     if (req.body.paymentStatus) update.paymentStatus = req.body.paymentStatus;
     if (req.body.takeawayStatus) update.takeawayStatus = req.body.takeawayStatus;
+    if (req.body.deliveryStatus) update.deliveryStatus = req.body.deliveryStatus;
     if (req.body.isBilled !== undefined) update.isBilled = req.body.isBilled;
     if (req.body.isClosed !== undefined) update.isClosed = req.body.isClosed;
     if (req.body.billedAt) update.billedAt = req.body.billedAt;
@@ -229,11 +270,18 @@ app.patch('/api/orders/:id/status', async (req, res) => {
 
 app.patch('/api/orders/:id/delivery-status', async (req, res) => {
   try {
-    await Order.findByIdAndUpdate(req.params.id, { 
+    const update = {
       deliveryStatus: req.body.deliveryStatus,
       status: req.body.deliveryStatus === 'Delivered' ? 'Ready' : 'Confirmed'
-    });
-    res.json({ success: true });
+    };
+    let order = null;
+    if (mongoose.Types.ObjectId.isValid(req.params.id)) {
+      order = await Order.findByIdAndUpdate(req.params.id, update, { new: true });
+    }
+    if (!order) {
+      order = await Order.findOneAndUpdate({ id: req.params.id }, update, { new: true });
+    }
+    res.json({ success: true, order });
   } catch (err) { res.status(500).json(err); }
 });
 
@@ -387,7 +435,11 @@ app.get('/api/stats', async (req, res) => {
   } catch (err) { res.status(500).json(err); }
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`MongoDB Backend running on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL && require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`MongoDB Backend running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

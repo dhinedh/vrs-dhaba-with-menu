@@ -43,6 +43,7 @@ import {
   Sparkles,
   Lock,
   Percent,
+  ChefHat,
   Menu as MenuIcon,
   ChevronDown,
   Edit2,
@@ -260,29 +261,43 @@ export const AdminConsole = ({
   // Order status actions
   const updateStatus = (id, status) => {
     const isBilledStatus = status === 'Billed' || status === 'Paid' || status === 'Closed';
+    const isPrepStatus = status === 'Preparing' || status === 'Kitchen';
+    const isReadyStatus = status === 'Ready';
     const nowIso = new Date().toISOString();
-    setOrders(prev => prev.map(o => o.id === id ? { 
-      ...o, 
-      status,
-      ...(isBilledStatus ? { 
-        takeawayStatus: 'Billed', 
-        isBilled: true, 
-        isClosed: true, 
-        paymentStatus: 'Paid', 
-        billedAt: nowIso 
-      } : {})
-    } : o));
+    setOrders(prev => prev.map(o => {
+      if (o.id !== id) return o;
+      const takeawayUpdate = isBilledStatus
+        ? 'Billed'
+        : (isPrepStatus ? 'Kitchen' : (isReadyStatus ? 'Ready' : o.takeawayStatus));
+      const deliveryUpdate = o.orderType === 'Delivery' && isPrepStatus && !o.deliveryPartner
+        ? 'Kitchen'
+        : o.deliveryStatus;
+      return {
+        ...o,
+        status,
+        ...(takeawayUpdate ? { takeawayStatus: takeawayUpdate } : {}),
+        ...(deliveryUpdate ? { deliveryStatus: deliveryUpdate } : {}),
+        ...(isBilledStatus ? {
+          isBilled: true,
+          isClosed: true,
+          paymentStatus: 'Paid',
+          billedAt: nowIso
+        } : {})
+      };
+    }));
 
     try {
       fetch(`/api/orders/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          status, 
-          ...(isBilledStatus ? { 
-            paymentStatus: 'Paid', 
-            isBilled: true, 
-            isClosed: true, 
+        body: JSON.stringify({
+          status,
+          ...(isPrepStatus ? { takeawayStatus: 'Kitchen' } : {}),
+          ...(isReadyStatus ? { takeawayStatus: 'Ready' } : {}),
+          ...(isBilledStatus ? {
+            paymentStatus: 'Paid',
+            isBilled: true,
+            isClosed: true,
             takeawayStatus: 'Billed',
             billedAt: nowIso
           } : {})
@@ -518,7 +533,7 @@ export const AdminConsole = ({
     },
     {
       id: '02',
-      name: '02. Order Management',
+      name: '02. Orders',
       icon: ShoppingBag,
       badge: activeOrdersCount > 0 ? activeOrdersCount : null,
       badgeType: 'primary',
@@ -538,7 +553,7 @@ export const AdminConsole = ({
     },
     {
       id: '03',
-      name: '03. Table Management',
+      name: '03. Tables',
       icon: TableIcon,
       isActive: activeDownTab === 'order' && orderSubTab === 'tables',
       subItems: ['All Tables', 'Available Tables', 'Occupied Tables', 'Reserved Tables', 'Table Layout', 'Table Transfer'],
@@ -550,7 +565,7 @@ export const AdminConsole = ({
     },
     {
       id: '04',
-      name: '04. Billing Management',
+      name: '04. Billing',
       icon: Receipt,
       isActive: activeDownTab === 'billing' && (billingSubTab === 'bills' || billingSubTab === 'create-bill'),
       subItems: ['Create New Bill', 'Pending Bills', 'Paid Bills', 'Invoice History', 'Cancelled Bills', 'Refund Management'],
@@ -563,7 +578,7 @@ export const AdminConsole = ({
     },
     {
       id: '05',
-      name: '05. Payment Management',
+      name: '05. Payments',
       icon: DollarSign,
       isActive: activeDownTab === 'billing' && billingSubTab === 'payments',
       subItems: ['All Payments', 'Cash Payments', 'UPI Payments', 'Card Payments', 'Split Payments', 'Payment History'],
@@ -575,7 +590,7 @@ export const AdminConsole = ({
     },
     {
       id: '06',
-      name: '06. Menu Management',
+      name: '06. Menu Items',
       icon: UtensilsCrossed,
       badge: menu.length,
       badgeType: 'primary',
@@ -593,7 +608,7 @@ export const AdminConsole = ({
     },
     {
       id: '07',
-      name: '07. Inventory Management',
+      name: '07. Inventory',
       icon: Boxes,
       badge: lowStockCount > 0 ? `${lowStockCount} Low` : null,
       badgeType: 'warning',
@@ -607,7 +622,7 @@ export const AdminConsole = ({
     },
     {
       id: '08',
-      name: '08. Purchase Management',
+      name: '08. Purchases',
       icon: Truck,
       isActive: activeDownTab === 'menu' && menuSubTab === 'purchase',
       subItems: ['Purchase Orders', 'New Purchase', 'Purchase History', 'Suppliers', 'Purchase Returns'],
@@ -619,7 +634,7 @@ export const AdminConsole = ({
     },
     {
       id: '09',
-      name: '09. Staff Management & Salary',
+      name: '09. Staff & Salary',
       icon: Users,
       badge: staffList.length,
       badgeType: 'primary',
@@ -638,7 +653,7 @@ export const AdminConsole = ({
     },
     {
       id: '10',
-      name: '10. Reports & Analytics',
+      name: '10. Reports',
       icon: BarChart3,
       isActive: activeDownTab === 'report' && reportSubTab === 'reports',
       subItems: ['Daily Sales Report', 'Weekly Sales Report', 'Monthly Sales Report', 'Item-wise Sales', 'Category-wise Sales', 'Waiter-wise Sales', 'Payment Reports', 'GST Reports'],
@@ -650,7 +665,7 @@ export const AdminConsole = ({
     },
     {
       id: '11',
-      name: '11. Expense Management',
+      name: '11. Expenses',
       icon: TrendingUp,
       isActive: activeDownTab === 'report' && reportSubTab === 'expenses',
       subItems: ['All Expenses', 'Add Expense', 'Expense Categories', 'Expense History'],
@@ -662,7 +677,7 @@ export const AdminConsole = ({
     },
     {
       id: '12',
-      name: '12. Daily Closing',
+      name: '12. Day Closing',
       icon: Lock,
       isActive: activeDownTab === 'report' && reportSubTab === 'daily-closing',
       subItems: ['Opening Cash', 'Cash Collection', 'UPI Collection', 'Card Collection', 'Expenses Summary', 'Closing Balance', 'Closing Report'],
@@ -674,7 +689,7 @@ export const AdminConsole = ({
     },
     {
       id: '13',
-      name: '13. Customer Management',
+      name: '13. Customers',
       icon: MessageSquare,
       badge: customers.length,
       badgeType: 'primary',
@@ -770,42 +785,44 @@ export const AdminConsole = ({
               <div className="asd-header">
                 <div className="asd-brand-info">
                   <div className="asd-logo-bubble">
-                    <UtensilsCrossed size={22} color="#FFFFFF" />
+                    <UtensilsCrossed size={18} color="#FFFFFF" />
                   </div>
                   <div>
                     <h3 className="asd-title">{settings.name || "VRS Garden Dhaba"}</h3>
-                    <span className="asd-badge">ERP Modules (16)</span>
+                    <span className="asd-subcount">All 16 Modules</span>
                   </div>
                 </div>
 
                 <button 
+                  type="button"
                   className="asd-close-btn"
                   onClick={() => setIsSidebarOpen(false)}
                   title="Close Sidebar"
                 >
-                  <X size={18} />
+                  <X size={17} />
                 </button>
               </div>
 
               {/* Search Box inside Sidebar */}
               <div className="asd-search-box">
-                <Search size={16} color="#94A3B8" />
+                <Search size={15} color="#94A3B8" />
                 <input 
                   type="text" 
-                  placeholder="Search 16 modules & pages..."
+                  placeholder="Search pages..."
                   value={sidebarSearch}
                   onChange={e => setSidebarSearch(e.target.value)}
                 />
                 {sidebarSearch && (
-                  <button className="asd-clear-search" onClick={() => setSidebarSearch('')}>
+                  <button type="button" className="asd-clear-search" onClick={() => setSidebarSearch('')}>
                     <X size={14} />
                   </button>
                 )}
               </div>
 
-              {/* Quick Jump Shortcuts inside Sidebar */}
+              {/* Quick Jump Shortcuts (Single 4-Col Row) */}
               <div className="asd-quick-shortcuts">
                 <button 
+                  type="button"
                   className="asd-qs-btn salary"
                   onClick={() => {
                     setActiveDownTab('menu');
@@ -813,45 +830,44 @@ export const AdminConsole = ({
                     setStaffSubTab('salary');
                     setIsSidebarOpen(false);
                   }}
-                  title="View Staff Salary & Payroll"
                 >
-                  <DollarSign size={13} />
-                  <span>Staff Salary</span>
+                  <DollarSign size={12} />
+                  <span>Salary</span>
                 </button>
                 <button 
+                  type="button"
                   className="asd-qs-btn"
                   onClick={() => {
                     setActiveDownTab('order');
                     setOrderSubTab('all-orders');
                     setIsSidebarOpen(false);
                   }}
-                  title="Live Orders"
                 >
-                  <ShoppingBag size={13} />
+                  <ShoppingBag size={12} />
                   <span>Orders</span>
                 </button>
                 <button 
+                  type="button"
                   className="asd-qs-btn"
                   onClick={() => {
                     setActiveDownTab('billing');
                     setBillingSubTab('bills');
                     setIsSidebarOpen(false);
                   }}
-                  title="Bills & Settlement"
                 >
-                  <Receipt size={13} />
+                  <Receipt size={12} />
                   <span>Bills</span>
                 </button>
                 <button 
+                  type="button"
                   className="asd-qs-btn"
                   onClick={() => {
                     setActiveDownTab('menu');
                     setMenuSubTab('menu-items');
                     setIsSidebarOpen(false);
                   }}
-                  title="Dishes Menu"
                 >
-                  <UtensilsCrossed size={13} />
+                  <UtensilsCrossed size={12} />
                   <span>Menu</span>
                 </button>
               </div>
@@ -874,13 +890,10 @@ export const AdminConsole = ({
                       >
                         <div className="asd-mr-left">
                           <div className="asd-module-icon-wrap">
-                            <Icon size={18} />
+                            <Icon size={16} />
                           </div>
                           <div className="asd-module-text">
                             <strong className="asd-module-name">{mod.name}</strong>
-                            <small className="asd-module-subtext">
-                              {mod.subItems?.[0]} • {mod.subItems?.[1]}
-                            </small>
                           </div>
                         </div>
 
@@ -891,6 +904,7 @@ export const AdminConsole = ({
                             </span>
                           )}
                           <button 
+                            type="button"
                             className="asd-expand-toggle-btn"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -936,12 +950,24 @@ export const AdminConsole = ({
               <div className="asd-footer">
                 <div className="asd-user-badge">
                   <div className="asd-user-dot" />
-                  <span>Admin Session Active</span>
+                  <span>Admin Online</span>
                 </div>
-                <button className="asd-footer-logout" onClick={() => { setIsSidebarOpen(false); if (onLogout) onLogout(); }}>
-                  <LogOut size={15} />
-                  <span>Logout</span>
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {onSwitchRole && (
+                    <button
+                      type="button"
+                      className="asd-footer-kitchen"
+                      onClick={() => { setIsSidebarOpen(false); onSwitchRole('kitchen'); }}
+                    >
+                      <ChefHat size={14} />
+                      <span>Kitchen</span>
+                    </button>
+                  )}
+                  <button className="asd-footer-logout" onClick={() => { setIsSidebarOpen(false); if (onLogout) onLogout(); }}>
+                    <LogOut size={15} />
+                    <span>Logout</span>
+                  </button>
+                </div>
               </div>
             </motion.aside>
           </motion.div>
@@ -1031,217 +1057,158 @@ export const AdminConsole = ({
         {activeDownTab === 'home' && (
           <div className="tab-view-container home-dashboard-view">
             <div className="dashboard-hero-metric-bar">
-              <div>
-                <h2>Today's Executive Dashboard</h2>
-                <p>Real-time financial summary, active pipeline & dhaba health</p>
+              <div className="dhmb-title-col">
+                <h2>Today's Summary</h2>
               </div>
               <div className="dhaba-live-clock">
-                <Clock size={16} color="#EA580C" />
+                <Clock size={14} color="#EA580C" />
                 <span>{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
             </div>
 
-            {/* KPI Cards Grid */}
+            {/* KPI Cards Grid (2x2 on mobile, 4-col on desktop) */}
             <div className="kpi-cards-grid">
-              <div className="kpi-card total-rev">
+              <div className="kpi-card total-rev" onClick={() => setActiveDownTab('report')}>
                 <div className="kpi-card-header">
-                  <span>Today's Total Sales</span>
-                  <DollarSign size={20} color="#16A34A" />
+                  <span>Total Sales</span>
+                  <span className="kpi-icon-chip green"><DollarSign size={15} /></span>
                 </div>
                 <h3>₹{totalSalesToday.toLocaleString('en-IN')}</h3>
-                <small>{orders.length} orders processed</small>
+                <small>{orders.length} {orders.length === 1 ? 'order' : 'orders'} today</small>
               </div>
 
-              <div className="kpi-card live-orders">
+              <div className="kpi-card live-orders" onClick={() => setActiveDownTab('order')}>
                 <div className="kpi-card-header">
-                  <span>Live Active Orders</span>
-                  <ShoppingBag size={20} color="#EA580C" />
+                  <span>Active Orders</span>
+                  <span className="kpi-icon-chip orange"><ShoppingBag size={15} /></span>
                 </div>
                 <h3>{activeOrdersCount}</h3>
-                <small>{activeDeliveryCount} out for delivery</small>
+                <small>{activeDeliveryCount} {activeDeliveryCount === 1 ? 'delivery' : 'deliveries'}</small>
               </div>
 
-              <div className="kpi-card cash-col">
+              <div className="kpi-card cash-col" onClick={() => { setActiveDownTab('report'); setReportSubTab('daily-closing'); }}>
                 <div className="kpi-card-header">
-                  <span>Cash in Register</span>
-                  <Wallet size={20} color="#0284C7" />
+                  <span>Cash in Hand</span>
+                  <span className="kpi-icon-chip blue"><Wallet size={15} /></span>
                 </div>
-                <h3>₹{netClosingCashToday.toLocaleString('en-IN')}</h3>
-                <small>Opening: ₹{openingCash} • Paid: ₹{cashSalesToday}</small>
+                <h3>{netClosingCashToday < 0 ? `-₹${Math.abs(netClosingCashToday).toLocaleString('en-IN')}` : `₹${netClosingCashToday.toLocaleString('en-IN')}`}</h3>
+                <small>Open ₹{openingCash} • Cash ₹{cashSalesToday}</small>
               </div>
 
-              <div className="kpi-card upi-col">
+              <div className="kpi-card upi-col" onClick={() => { setActiveDownTab('billing'); setBillingSubTab('payments'); }}>
                 <div className="kpi-card-header">
-                  <span>Digital UPI / Card</span>
-                  <CreditCard size={20} color="#7C3AED" />
+                  <span>UPI & Card</span>
+                  <span className="kpi-icon-chip purple"><CreditCard size={15} /></span>
                 </div>
                 <h3>₹{(upiSalesToday + cardSalesToday).toLocaleString('en-IN')}</h3>
-                <small>UPI: ₹{upiSalesToday} • Card: ₹{cardSalesToday}</small>
+                <small>UPI ₹{upiSalesToday} • Card ₹{cardSalesToday}</small>
               </div>
             </div>
 
-            {/* Quick Actions Strip */}
+            {/* Quick Actions Grid */}
             <div className="dashboard-quick-actions-strip">
               <button 
-                className="dqa-btn"
+                type="button"
+                className="dqa-btn primary"
                 onClick={() => {
                   setActiveDownTab('billing');
                   setBillingSubTab('create-bill');
                 }}
               >
-                <Plus size={16} /> Create Quick Bill
+                <Plus size={16} />
+                <span>Quick Bill</span>
               </button>
               <button 
+                type="button"
                 className="dqa-btn"
                 onClick={() => {
                   setActiveDownTab('order');
                   setOrderSubTab('tables');
                 }}
               >
-                <TableIcon size={16} /> Table Layout
+                <TableIcon size={16} />
+                <span>Tables</span>
               </button>
               <button 
+                type="button"
                 className="dqa-btn"
-                onClick={() => {
-                  setActiveDownTab('order');
-                  setOrderSubTab('delivery');
-                }}
+                onClick={() => setActiveDownTab('edit-price')}
               >
-                <Bike size={16} /> Dispatch Riders
+                <Edit2 size={16} />
+                <span>Edit Prices</span>
               </button>
               <button 
+                type="button"
                 className="dqa-btn"
                 onClick={() => {
                   setActiveDownTab('report');
                   setReportSubTab('daily-closing');
                 }}
               >
-                <Receipt size={16} /> Day-End Closing
+                <Receipt size={16} />
+                <span>Day Closing</span>
               </button>
             </div>
 
-            {/* Dual Column: Recent Activities + Alerts */}
-            <div className="dashboard-dual-columns">
-              {/* Recent Orders Stream */}
-              <div className="dash-box recent-orders-box">
-                <div className="dash-box-header">
-                  <h3>Recent Activities & Orders</h3>
-                  <button className="link-text-btn" onClick={() => setActiveDownTab('order')}>
-                    View All ({orders.length}) →
-                  </button>
-                </div>
+            {/* Actionable Alerts (only shown when attention needed) */}
+            {(pendingRequestsCount > 0 || lowStockCount > 0 || activeDeliveryCount > 0) && (
+              <div className="alerts-feed-list">
+                {pendingRequestsCount > 0 && (
+                  <div className="alert-item-card urgent" onClick={() => { setActiveDownTab('order'); setOrderSubTab('assistance'); }}>
+                    <Bell size={16} color="#DC2626" />
+                    <span><strong>{pendingRequestsCount}</strong> table {pendingRequestsCount === 1 ? 'call' : 'calls'} waiting</span>
+                    <button type="button" className="btn-resolve-shortcut">Attend</button>
+                  </div>
+                )}
 
-                <div className="recent-orders-stream">
-                  {orders.slice(0, 5).map(ord => (
-                    <div key={ord.id} className="stream-order-row">
-                      <div className="sor-left">
-                        <div className="sor-badge">
-                          {ord.tokenNumber ? `#${ord.tokenNumber}` : `T-${cleanTableNumber(ord.tableNumber) || '1'}`}
-                        </div>
-                        <div>
-                          <strong>Order #{ord.id} ({ord.orderType || 'Dine-in'})</strong>
-                          <p>{ord.items?.map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
-                        </div>
-                      </div>
+                {lowStockCount > 0 && (
+                  <div className="alert-item-card warning" onClick={() => { setActiveDownTab('menu'); setMenuSubTab('inventory'); }}>
+                    <AlertTriangle size={16} color="#D97706" />
+                    <span><strong>{lowStockCount}</strong> {lowStockCount === 1 ? 'item' : 'items'} low on stock</span>
+                    <button type="button" className="btn-resolve-shortcut">Restock</button>
+                  </div>
+                )}
 
-                      <div className="sor-right">
-                        <strong>₹{ord.netTotal || ord.total}</strong>
-                        <span className={`sor-status ${String(ord.status || 'Pending').toLowerCase()}`}>
-                          {ord.status || 'Pending'}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {activeDeliveryCount > 0 && (
+                  <div className="alert-item-card info" onClick={() => { setActiveDownTab('order'); setOrderSubTab('delivery'); }}>
+                    <Bike size={16} color="#2563EB" />
+                    <span><strong>{activeDeliveryCount}</strong> active {activeDeliveryCount === 1 ? 'delivery' : 'deliveries'}</span>
+                    <button type="button" className="btn-resolve-shortcut">Track</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Recent Orders */}
+            <div className="dash-box recent-orders-box">
+              <div className="dash-box-header">
+                <h3>Recent Orders</h3>
+                <button className="link-text-btn" onClick={() => setActiveDownTab('order')}>
+                  See All ({orders.length}) →
+                </button>
               </div>
 
-              {/* 14. Notifications & Live Alerts */}
-              <div className="dash-box alerts-box">
-                <div className="dash-box-header">
-                  <h3>Live Alerts & System Notifications</h3>
-                  <span className="live-pulse-tag">● Live Telemetry</span>
-                </div>
-
-                <div className="alerts-feed-list">
-                  {pendingRequestsCount > 0 && (
-                    <div className="alert-item-card urgent">
-                      <Bell size={18} color="#DC2626" />
-                      <div>
-                        <strong>{pendingRequestsCount} Table Assistance Requests</strong>
-                        <p>Customers requested waiter/water/bill assistance</p>
+              <div className="recent-orders-stream">
+                {orders.slice(0, 5).map(ord => (
+                  <div key={ord.id} className="stream-order-row" onClick={() => setActiveDownTab('order')}>
+                    <div className="sor-left">
+                      <div className="sor-badge">
+                        {ord.tokenNumber ? `#${ord.tokenNumber}` : `T-${cleanTableNumber(ord.tableNumber) || '1'}`}
                       </div>
-                      <button 
-                        className="btn-resolve-shortcut"
-                        onClick={() => {
-                          setActiveDownTab('order');
-                          setOrderSubTab('assistance');
-                        }}
-                      >
-                        Attend
-                      </button>
-                    </div>
-                  )}
-
-                  {lowStockCount > 0 && (
-                    <div className="alert-item-card warning">
-                      <AlertTriangle size={18} color="#D97706" />
-                      <div>
-                        <strong>{lowStockCount} Inventory Items Low on Stock</strong>
-                        <p>Basmati rice, chicken, or LPG approaching threshold</p>
+                      <div className="sor-text-col">
+                        <strong>#{ord.id} • {ord.orderType || 'Dine-in'}</strong>
+                        <p>{ord.items?.map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
                       </div>
-                      <button 
-                        className="btn-resolve-shortcut"
-                        onClick={() => {
-                          setActiveDownTab('menu');
-                          setMenuSubTab('inventory');
-                        }}
-                      >
-                        Reorder
-                      </button>
                     </div>
-                  )}
 
-                  {activeDeliveryCount > 0 && (
-                    <div className="alert-item-card info">
-                      <Bike size={18} color="#2563EB" />
-                      <div>
-                        <strong>{activeDeliveryCount} Active Home Deliveries</strong>
-                        <p>Orders in preparation or assigned to delivery riders</p>
-                      </div>
-                      <button 
-                        className="btn-resolve-shortcut"
-                        onClick={() => {
-                          setActiveDownTab('order');
-                          setOrderSubTab('delivery');
-                        }}
-                      >
-                        Track
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="alert-item-card neutral">
-                    <CheckCircle2 size={18} color="#16A34A" />
-                    <div>
-                      <strong>System Running Smoothly</strong>
-                      <p>KOT printers online, thermal printer ready, cloud synced</p>
+                    <div className="sor-right">
+                      <strong>₹{ord.netTotal || ord.total}</strong>
+                      <span className={`sor-status ${String(ord.status || 'Pending').toLowerCase()}`}>
+                        {ord.status || 'Pending'}
+                      </span>
                     </div>
                   </div>
-                </div>
-
-                {/* 16. Account Profile Card */}
-                <div className="account-quick-profile-card">
-                  <div className="aqp-avatar">
-                    <UserCheck size={20} color="#EA580C" />
-                  </div>
-                  <div className="aqp-info">
-                    <strong>Logged in as Admin Manager</strong>
-                    <small>Full administrative control • {settings.name}</small>
-                  </div>
-                  <button className="btn-logout-small" onClick={onLogout}>
-                    Logout
-                  </button>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -1255,45 +1222,51 @@ export const AdminConsole = ({
             {/* Top Sub-Nav Pills */}
             <div className="sub-module-nav-pills">
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'all-orders' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('all-orders')}
               >
-                <ShoppingBag size={14} /> Orders Pipeline ({orders.length})
+                <ShoppingBag size={14} /> All Orders ({orders.length})
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'delivery' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('delivery')}
               >
-                <Bike size={14} /> Online Delivery ({activeDeliveryCount})
+                <Bike size={14} /> Delivery ({activeDeliveryCount})
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'takeaway' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('takeaway')}
               >
-                <Box size={14} /> Parcel Pipeline
+                <Box size={14} /> Parcel
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'tables' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('tables')}
               >
-                <TableIcon size={14} /> Tables Layout
+                <TableIcon size={14} /> Tables
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'assistance' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('assistance')}
               >
-                <Bell size={14} /> Table Calls ({pendingRequestsCount})
+                <Bell size={14} /> Calls ({pendingRequestsCount})
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${orderSubTab === 'qr' ? 'active' : ''}`}
                 onClick={() => setOrderSubTab('qr')}
               >
-                <QrCode size={14} /> QR Generator
+                <QrCode size={14} /> QR
               </button>
             </div>
 
@@ -1327,86 +1300,91 @@ export const AdminConsole = ({
                     </button>
                   </div>
                 )}
-                {/* Search & Stage Filters */}
+                {/* Search & Stage Filter (Single Line) */}
                 <div className="order-pipeline-filter-bar">
                   <div className="opfb-search-box">
-                    <Search size={16} />
+                    <Search size={15} color="#64748B" />
                     <input 
                       type="text" 
-                      placeholder="Search Order #ID, Token, Table, Customer Mobile..."
+                      placeholder="Search table, #ID, phone..."
                       value={orderSearch}
                       onChange={e => setOrderSearch(e.target.value)}
                     />
-                    {orderSearch && <button onClick={() => setOrderSearch('')}>✕</button>}
+                    {orderSearch && (
+                      <button type="button" className="opfb-clear-btn" onClick={() => setOrderSearch('')}>
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
 
-                  {/* Stage filter pills */}
-                  <div className="stage-filter-chips">
-                    {['ALL', 'Pending', 'Confirmed', 'Kitchen', 'Ready', 'Served', 'Billed', 'Cancelled'].map(stg => (
-                      <button
-                        key={stg}
-                        className={`sfc-chip ${orderStageFilter === stg ? 'active' : ''}`}
-                        onClick={() => setOrderStageFilter(stg)}
-                      >
-                        {stg}
-                      </button>
-                    ))}
-                  </div>
+                  <select
+                    className={`opfb-stage-select ${orderStageFilter !== 'ALL' ? 'active' : ''}`}
+                    value={orderStageFilter}
+                    onChange={e => setOrderStageFilter(e.target.value)}
+                    aria-label="Filter orders by status"
+                  >
+                    <option value="ALL">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Kitchen">Kitchen</option>
+                    <option value="Ready">Ready</option>
+                    <option value="Served">Served</option>
+                    <option value="Billed">Billed</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
                 </div>
 
                 {/* Orders Cards Grid */}
                 <div className="orders-cards-responsive-grid">
                   {filteredOrders.length === 0 ? (
                     <div className="empty-orders-state">
-                      <ShoppingBag size={48} color="#CBD5E1" />
-                      <h3>No Orders Found</h3>
-                      <p>No orders match the selected stage filter or search criteria.</p>
+                      <ShoppingBag size={42} color="#CBD5E1" />
+                      <h3>No Orders Here</h3>
+                      <p>No orders match your current filter or search.</p>
                     </div>
                   ) : (
                     filteredOrders.map(o => (
                       <div key={o.id} className={`order-card-tile ${(o.status || 'Pending').toLowerCase()}`}>
                         <div className="oct-header">
-                          <span className="oct-table-badge">
-                            {o.tokenNumber ? `TOKEN #${o.tokenNumber}` : `Table ${cleanTableNumber(o.tableNumber) || '1'}`}
-                          </span>
-                          <span className={`oct-status-tag ${(o.status || 'Pending').toLowerCase()}`}>
-                            {o.status || 'Pending'}
-                          </span>
-                        </div>
-
-                        <div className="oct-meta-row">
-                          <span className="oct-order-id">#{o.id} • {o.orderType || 'Dine-in'}</span>
-                          <strong className="oct-net-price">₹{o.netTotal || o.total}</strong>
-                        </div>
-
-                        {o.customerMobile && (
-                          <div className="oct-cust-row">
-                            📱 {o.customerName ? `${o.customerName} (${o.customerMobile})` : o.customerMobile}
+                          <div className="oct-title-group">
+                            <span className="oct-table-badge">
+                              {o.tokenNumber ? `Token #${o.tokenNumber}` : `Table ${cleanTableNumber(o.tableNumber) || '1'}`}
+                            </span>
+                            <span className="oct-order-id">#{o.id}</span>
                           </div>
-                        )}
+                          <div className="oct-right-meta">
+                            <strong className="oct-net-price">₹{o.netTotal || o.total}</strong>
+                            <span className={`oct-status-tag ${(o.status || 'Pending').toLowerCase()}`}>
+                              {o.status || 'Pending'}
+                            </span>
+                          </div>
+                        </div>
 
                         <div className="oct-items-list">
                           {o.items?.map((it, idx) => (
                             <div key={idx} className="oct-item-row">
-                              <span><strong>{it.quantity}x</strong> {it.name}</span>
+                              <span><strong>{it.quantity}×</strong> {it.name}</span>
                               <span>₹{it.price * it.quantity}</span>
                             </div>
                           ))}
                         </div>
 
-                        {o.deliveryAddress && (
-                          <div className="oct-delivery-address-note">
-                            📍 {o.deliveryAddress.houseNo}, {o.deliveryAddress.streetArea} (PIN: {o.deliveryAddress.pincode})
+                        {o.customerMobile && (
+                          <div className="oct-cust-row">
+                            {o.customerName || 'Guest'} • {o.customerMobile}
                           </div>
                         )}
 
-                        {o.packagingCharge > 0 && (
-                          <small className="oct-pkg-charge">📦 Packaging Container Fee: +₹{o.packagingCharge}</small>
+                        {o.deliveryAddress && (
+                          <div className="oct-delivery-address-note">
+                            📍 {o.deliveryAddress.houseNo}, {o.deliveryAddress.streetArea}
+                          </div>
                         )}
 
                         <div className="oct-actions-bar">
                           {o.status === 'Billed' ? (
                             <button 
+                              type="button"
                               className="btn-stg btn-bill-done" 
                               onClick={() => {
                                 setActiveDownTab('billing');
@@ -1414,24 +1392,26 @@ export const AdminConsole = ({
                               }}
                               title="Billed & Saved in Billing Page (Click to View)"
                             >
-                              <CheckCircle2 size={13} /> Billed
+                              <CheckCircle2 size={15} /> Billed
                             </button>
                           ) : (
                             <button 
+                              type="button"
                               className="btn-stg btn-bill-action" 
                               onClick={() => handleBillOrder(o)}
                               title="Bill this order and store in Billing Page"
                             >
-                              <Receipt size={13} /> Bill
+                              <Receipt size={15} /> Bill
                             </button>
                           )}
 
                           <button 
+                            type="button"
                             className="btn-stg btn-wa" 
                             onClick={() => sendWhatsAppBill(o)}
                             title="Send WhatsApp Bill"
                           >
-                            <Send size={13} /> WA Bill
+                            <Send size={15} /> WA Bill
                           </button>
                         </div>
                       </div>
@@ -1500,21 +1480,21 @@ export const AdminConsole = ({
                 className={`smn-pill ${billingSubTab === 'bills' ? 'active' : ''}`}
                 onClick={() => setBillingSubTab('bills')}
               >
-                <Receipt size={14} /> Bills & Invoices ({orders.length})
+                <Receipt size={14} /> Bills ({orders.length})
               </button>
 
               <button 
                 className={`smn-pill ${billingSubTab === 'create-bill' ? 'active' : ''}`}
                 onClick={() => setBillingSubTab('create-bill')}
               >
-                <Plus size={14} /> POS Quick Bill Creator
+                <Plus size={14} /> Quick Bill
               </button>
 
               <button 
                 className={`smn-pill ${billingSubTab === 'payments' ? 'active' : ''}`}
                 onClick={() => setBillingSubTab('payments')}
               >
-                <CreditCard size={14} /> Payment Reconciliation
+                <CreditCard size={14} /> Payments
               </button>
             </div>
 
@@ -1670,78 +1650,77 @@ export const AdminConsole = ({
               <div className="invoices-list-subview">
                 <div className="invoices-summary-strip">
                   <div className="iss-box">
-                    <span>Total Invoices</span>
+                    <span>Total Bills</span>
                     <strong>{orders.length}</strong>
                   </div>
                   <div className="iss-box">
-                    <span>Paid Invoices</span>
+                    <span>Paid</span>
                     <strong style={{ color: '#16A34A' }}>{orders.filter(o => o.status === 'Billed').length}</strong>
                   </div>
                   <div className="iss-box">
-                    <span>Pending Settlement</span>
+                    <span>Pending</span>
                     <strong style={{ color: '#EA580C' }}>{orders.filter(o => o.status !== 'Billed' && o.status !== 'Cancelled').length}</strong>
                   </div>
                   <div className="iss-box">
-                    <span>Total Billed Amount</span>
+                    <span>Total Amount</span>
                     <strong>₹{totalSalesToday.toLocaleString('en-IN')}</strong>
                   </div>
                 </div>
 
-                <div className="invoices-table-card">
-                  <table className="modern-admin-table">
-                    <thead>
-                      <tr>
-                        <th>Bill ID</th>
-                        <th>Table / Token</th>
-                        <th>Time</th>
-                        <th>Customer</th>
-                        <th>Items Count</th>
-                        <th>Pay Method</th>
-                        <th>Status</th>
-                        <th>Amount</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orders.map(ord => (
-                        <tr key={ord.id}>
-                          <td><strong>#{ord.id}</strong></td>
-                          <td>{ord.tokenNumber ? `TOKEN #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber) || '1'}`}</td>
-                          <td>{new Date(ord.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-                          <td>{ord.customerName || 'Walk-in'} ({ord.customerMobile || '-'})</td>
-                          <td>{ord.items?.length || 0} items</td>
-                          <td>
-                            <span className="pay-method-badge">{ord.paymentMethod || 'Cash'}</span>
-                          </td>
-                          <td>
+                <div className="bill-cards-list">
+                  {orders.length === 0 ? (
+                    <div className="bill-empty-box">No bills generated yet.</div>
+                  ) : (
+                    orders.map(ord => {
+                      const itemCount = ord.items?.length || 0;
+                      const tableLabel = ord.tokenNumber ? `Token #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber) || '1'}`;
+                      const timeStr = new Date(ord.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                      return (
+                        <div key={ord.id} className="bill-mobile-card">
+                          <div className="bmc-top">
+                            <div className="bmc-title-wrap">
+                              <strong>{tableLabel}</strong>
+                              <span className="bmc-id">#{ord.id}</span>
+                            </div>
                             <span className={`status-pill ${(ord.status || 'Pending').toLowerCase()}`}>
                               {ord.status || 'Pending'}
                             </span>
-                          </td>
-                          <td><strong className="table-price">₹{ord.netTotal || ord.total}</strong></td>
-                          <td>
-                            <div className="tbl-btn-actions">
-                              <button className="btn-tbl-action" onClick={() => handlePrint(ord)} title="Reprint Bill">
-                                <Printer size={14} />
-                              </button>
-                              <button className="btn-tbl-action" onClick={() => sendWhatsAppBill(ord)} title="WhatsApp Receipt">
-                                <Send size={14} />
-                              </button>
-                              {ord.status !== 'Billed' && (
-                                <button 
-                                  className="btn-tbl-action settle" 
-                                  onClick={() => updateStatus(ord.id, 'Billed')}
-                                  title="Mark Settle / Paid"
-                                >
-                                  Settle
-                                </button>
-                              )}
+                          </div>
+
+                          <div className="bmc-mid">
+                            <div className="bmc-meta">
+                              <span>{timeStr}</span>
+                              <span>•</span>
+                              <span>{ord.customerName || 'Walk-in'}</span>
+                              <span>•</span>
+                              <span>{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+                              <span>•</span>
+                              <span className="pay-method-badge">{ord.paymentMethod || 'Cash'}</span>
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            <strong className="bmc-amount">₹{(ord.netTotal || ord.total || 0).toLocaleString('en-IN')}</strong>
+                          </div>
+
+                          <div className="bmc-actions">
+                            <button type="button" className="bmc-btn" onClick={() => handlePrint(ord)}>
+                              <Printer size={14} /> Print
+                            </button>
+                            <button type="button" className="bmc-btn wa" onClick={() => sendWhatsAppBill(ord)}>
+                              <Send size={14} /> WA Bill
+                            </button>
+                            {ord.status !== 'Billed' && (
+                              <button
+                                type="button"
+                                className="bmc-btn settle"
+                                onClick={() => updateStatus(ord.id, 'Billed')}
+                              >
+                                <CheckCircle2 size={14} /> Settle
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}
@@ -1752,60 +1731,57 @@ export const AdminConsole = ({
                 <div className="pay-method-cards-grid">
                   <div className="pm-stat-card cash">
                     <div className="pmsc-header">
-                      <span>Cash In Register</span>
-                      <Wallet size={24} color="#16A34A" />
+                      <span>Cash</span>
+                      <Wallet size={18} color="#16A34A" />
                     </div>
                     <h3>₹{cashSalesToday.toLocaleString('en-IN')}</h3>
-                    <p>Total collected in cash today</p>
+                    <p>Cash collected</p>
                   </div>
 
                   <div className="pm-stat-card upi">
                     <div className="pmsc-header">
-                      <span>UPI Collections (GPay / PhonePe)</span>
-                      <CreditCard size={24} color="#0284C7" />
+                      <span>UPI</span>
+                      <CreditCard size={18} color="#0284C7" />
                     </div>
                     <h3>₹{upiSalesToday.toLocaleString('en-IN')}</h3>
-                    <p>Direct bank transfers & QR payments</p>
+                    <p>GPay / PhonePe</p>
                   </div>
 
                   <div className="pm-stat-card card">
                     <div className="pmsc-header">
-                      <span>Card POS Machine</span>
-                      <CreditCard size={24} color="#7C3AED" />
+                      <span>Card POS</span>
+                      <CreditCard size={18} color="#7C3AED" />
                     </div>
                     <h3>₹{cardSalesToday.toLocaleString('en-IN')}</h3>
-                    <p>Credit & Debit card transactions</p>
+                    <p>Debit / Credit</p>
                   </div>
                 </div>
 
-                <div className="payments-log-table-box">
-                  <h3>Payment Transactions Log</h3>
-                  <table className="modern-admin-table">
-                    <thead>
-                      <tr>
-                        <th>Transaction Ref</th>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Payment Mode</th>
-                        <th>Payment Status</th>
-                        <th>Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="payments-log-card">
+                  <h4>Recent Payments ({orders.length})</h4>
+                  {orders.length === 0 ? (
+                    <div className="bill-empty-box">No payment records yet.</div>
+                  ) : (
+                    <div className="pay-log-list">
                       {orders.map(o => (
-                        <tr key={o.id}>
-                          <td>TXN-{o.id.replace('ORD-', '')}</td>
-                          <td>#{o.id}</td>
-                          <td>{o.customerName || 'Guest'}</td>
-                          <td><strong>{o.paymentMethod || 'Cash'}</strong></td>
-                          <td>
-                            <span className="pay-status-badge success">✓ Confirmed</span>
-                          </td>
-                          <td><strong>₹{o.netTotal || o.total}</strong></td>
-                        </tr>
+                        <div key={o.id} className="pay-log-row">
+                          <div className="pll-left">
+                            <div className="pll-top">
+                              <strong>#{o.id}</strong>
+                              <span className="pay-method-badge">{o.paymentMethod || 'Cash'}</span>
+                            </div>
+                            <span className="pll-sub">
+                              TXN-{o.id.replace('ORD-', '')} • {o.customerName || 'Guest'}
+                            </span>
+                          </div>
+                          <div className="pll-right">
+                            <strong className="bmc-amount">₹{(o.netTotal || o.total || 0).toLocaleString('en-IN')}</strong>
+                            <span className="pay-status-badge success">✓ Paid</span>
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1817,10 +1793,10 @@ export const AdminConsole = ({
         {/* ========================================================= */}
         {activeDownTab === 'edit-price' && (
           <div className="tab-view-container edit-price-view">
-            <div className="ep-header-card">
-              <div>
-                <h2>✏️ Edit Menu Item Prices</h2>
-                <p>Any price change automatically updates Admin POS, Waiter App, QR Dine-In & Online Delivery menus</p>
+            <div className="ep-top-row">
+              <div className="ep-title-group">
+                <h2>Edit Prices</h2>
+                <span className="ep-count-pill">{menu.length} items</span>
               </div>
               {Object.keys(priceDrafts).some(id => {
                 const orig = menu.find(m => String(m.id) === String(id));
@@ -1832,50 +1808,50 @@ export const AdminConsole = ({
                   className="ep-save-all-btn"
                   onClick={handleSaveAllMenuPrices}
                 >
-                  <Check size={16} /> Save All Changes
+                  <Check size={15} /> Save All
                 </button>
               )}
             </div>
 
             {priceSavedBanner && (
               <div className="ep-saved-toast">
-                <CheckCircle2 size={18} />
+                <CheckCircle2 size={16} />
                 <span>{priceSavedBanner}</span>
               </div>
             )}
 
-            {/* Search & Category Filter */}
+            {/* Search & Category Filter (Single Line) */}
             <div className="ep-controls-bar">
               <div className="ep-search-box">
-                <Search size={16} />
+                <Search size={15} />
                 <input
                   type="text"
-                  placeholder="Search dish name or code #..."
+                  placeholder="Search dish or #..."
                   value={priceSearch}
                   onChange={e => setPriceSearch(e.target.value)}
                 />
                 {priceSearch && (
                   <button type="button" className="ep-clear-btn" onClick={() => setPriceSearch('')}>
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
 
-              <div className="ep-cat-pills">
+              <select
+                className={`ep-cat-select ${priceCategoryFilter !== 'ALL' ? 'active' : ''}`}
+                value={priceCategoryFilter}
+                onChange={e => setPriceCategoryFilter(e.target.value)}
+                aria-label="Filter dishes by category"
+              >
                 {priceCategories.map(cat => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`ep-cat-chip ${priceCategoryFilter === cat ? 'active' : ''}`}
-                    onClick={() => setPriceCategoryFilter(cat)}
-                  >
+                  <option key={cat} value={cat}>
                     {cat === 'ALL' ? `All (${menu.length})` : cat}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
-            {/* Menu Items Price List */}
+            {/* Clean Single-Row Menu Price List */}
             <div className="ep-items-grid">
               {menu
                 .filter(item => {
@@ -1896,29 +1872,15 @@ export const AdminConsole = ({
 
                   return (
                     <div key={item.id} className={`ep-item-card ${isDirty ? 'dirty' : ''} ${wasJustSaved ? 'saved' : ''}`}>
-                      <div className="ep-item-info">
-                        <div className="ep-item-top-meta">
-                          <span className={`ep-veg-dot ${item.veg ? 'veg' : 'non-veg'}`} />
-                          <span className="ep-code-badge">#{item.no || item.id}</span>
-                          <span className="ep-cat-tag">{item.category}</span>
+                      <div className="ep-item-left">
+                        <span className={`ep-veg-dot ${item.veg ? 'veg' : 'non-veg'}`} />
+                        <div className="ep-item-text">
+                          <h4 className="ep-item-name">{item.name}</h4>
+                          <span className="ep-item-sub">#{item.no || item.id} • {item.category}</span>
                         </div>
-                        <h4 className="ep-item-name">{item.name}</h4>
-                        <span className="ep-current-price-hint">Current live price: <strong>₹{item.price}</strong></span>
                       </div>
 
                       <div className="ep-price-editor-controls">
-                        <button
-                          type="button"
-                          className="ep-step-btn"
-                          onClick={() => {
-                            const next = Math.max(1, (Number.isNaN(numericDraft) ? item.price : numericDraft) - 5);
-                            setPriceDrafts(prev => ({ ...prev, [item.id]: String(next) }));
-                          }}
-                          title="Decrease by ₹5"
-                        >
-                          -5
-                        </button>
-
                         <div className="ep-input-wrap">
                           <span className="ep-rupee-symbol">₹</span>
                           <input
@@ -1938,29 +1900,11 @@ export const AdminConsole = ({
 
                         <button
                           type="button"
-                          className="ep-step-btn"
-                          onClick={() => {
-                            const next = (Number.isNaN(numericDraft) ? item.price : numericDraft) + 5;
-                            setPriceDrafts(prev => ({ ...prev, [item.id]: String(next) }));
-                          }}
-                          title="Increase by ₹5"
-                        >
-                          +5
-                        </button>
-
-                        <button
-                          type="button"
                           className={`ep-save-btn ${isDirty ? 'active' : (wasJustSaved ? 'done' : '')}`}
                           onClick={() => handleUpdateMenuPrice(item, draftVal)}
                           disabled={!isDirty && !wasJustSaved}
                         >
-                          {wasJustSaved ? (
-                            <>
-                              <Check size={14} /> Saved
-                            </>
-                          ) : (
-                            'Save'
-                          )}
+                          {wasJustSaved ? <Check size={15} /> : 'Save'}
                         </button>
                       </div>
                     </div>
@@ -1978,24 +1922,27 @@ export const AdminConsole = ({
             {/* Top Sub-Nav Pills */}
             <div className="sub-module-nav-pills">
               <button 
+                type="button"
                 className={`smn-pill ${reportSubTab === 'reports' ? 'active' : ''}`}
                 onClick={() => setReportSubTab('reports')}
               >
-                <TrendingUp size={14} /> 10. Reports & Analytics
+                <TrendingUp size={14} /> Reports
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${reportSubTab === 'expenses' ? 'active' : ''}`}
                 onClick={() => setReportSubTab('expenses')}
               >
-                <DollarSign size={14} /> 11. Expense Management ({expenses.length})
+                <DollarSign size={14} /> Expenses ({expenses.length})
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${reportSubTab === 'daily-closing' ? 'active' : ''}`}
                 onClick={() => setReportSubTab('daily-closing')}
               >
-                <Receipt size={14} /> 12. Daily Closing & Balance
+                <Receipt size={14} /> Day Closing
               </button>
             </div>
 
@@ -2022,13 +1969,15 @@ export const AdminConsole = ({
               <div className="daily-closing-subview">
                 <div className="daily-closing-card">
                   <div className="dcc-header">
-                    <h2>Day-End Reconciliation & Register Closing</h2>
-                    <p>Date: {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    <h2>Day Closing</h2>
+                    <span className="dcc-date-pill">
+                      {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
                   </div>
 
                   <div className="dcc-breakdown-table">
                     <div className="dcc-row">
-                      <span>(+) Opening Drawer Cash</span>
+                      <span>Opening Cash</span>
                       <div className="dcc-edit-input">
                         <span>₹</span>
                         <input 
@@ -2044,38 +1993,40 @@ export const AdminConsole = ({
                     </div>
 
                     <div className="dcc-row">
-                      <span>(+) Cash Orders Collected</span>
+                      <span>Cash Sales</span>
                       <strong>+ ₹{cashSalesToday.toLocaleString('en-IN')}</strong>
                     </div>
 
                     <div className="dcc-row">
-                      <span>(+) UPI Collections (Bank Direct)</span>
+                      <span>UPI Sales</span>
                       <strong>+ ₹{upiSalesToday.toLocaleString('en-IN')}</strong>
                     </div>
 
                     <div className="dcc-row">
-                      <span>(+) Card Swipes (POS Machine)</span>
+                      <span>Card Sales</span>
                       <strong>+ ₹{cardSalesToday.toLocaleString('en-IN')}</strong>
                     </div>
 
                     <div className="dcc-row expense-row">
-                      <span>(-) Day's Operating Expenses Paid from Cash</span>
+                      <span>Cash Expenses</span>
                       <strong style={{ color: '#DC2626' }}>- ₹{totalExpensesToday.toLocaleString('en-IN')}</strong>
                     </div>
 
                     <div className="dcc-divider" />
 
                     <div className="dcc-row net-total-row">
-                      <div>
-                        <strong>Physical Cash in Register Expected</strong>
-                        <small>Opening Cash + Cash Sales - Cash Expenses</small>
+                      <div className="dcc-net-label">
+                        <strong>Expected Cash</strong>
+                        <small>Opening + Cash − Expenses</small>
                       </div>
-                      <strong className="grand-cash-amount">₹{netClosingCashToday.toLocaleString('en-IN')}</strong>
+                      <strong className="grand-cash-amount">
+                        {netClosingCashToday < 0 ? '-' : ''}₹{Math.abs(netClosingCashToday).toLocaleString('en-IN')}
+                      </strong>
                     </div>
 
                     <div className="dcc-row grand-total-day">
-                      <span>Total Gross Dhaba Revenue Today</span>
-                      <strong style={{ color: '#16A34A', fontSize: '1.3rem' }}>₹{totalSalesToday.toLocaleString('en-IN')}</strong>
+                      <span>Total Sales Today</span>
+                      <strong style={{ color: '#16A34A', fontSize: '1.15rem' }}>₹{totalSalesToday.toLocaleString('en-IN')}</strong>
                     </div>
                   </div>
 
@@ -2088,7 +2039,7 @@ export const AdminConsole = ({
                         window.print();
                       }}
                     >
-                      <CheckCircle2 size={18} /> Finalize & Print Day Closing Sheet
+                      <CheckCircle2 size={16} /> Finalize & Print Closing
                     </button>
                   </div>
                 </div>
@@ -2105,66 +2056,67 @@ export const AdminConsole = ({
             {/* Top Sub-Nav Pills */}
             <div className="sub-module-nav-pills">
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'menu-items' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('menu-items')}
               >
-                <Package size={14} /> 06. Menu Management ({menu.length})
+                <Package size={14} /> Dishes ({menu.length})
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'inventory' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('inventory')}
               >
-                <Boxes size={14} /> 07. Inventory Stock ({inventoryList.length})
+                <Boxes size={14} /> Inventory
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'purchase' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('purchase')}
               >
-                <Truck size={14} /> 08. Purchase ({purchaseList.length})
+                <Truck size={14} /> Purchases
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'staff' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('staff')}
               >
-                <Users size={14} /> 09. Staff ({staffList.length})
+                <Users size={14} /> Staff
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'crm' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('crm')}
               >
-                <MessageSquare size={14} /> 13. Customer CRM ({customers.length})
+                <MessageSquare size={14} /> Customers
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'offers' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('offers')}
               >
-                <TagIcon size={14} /> Offers & Coupons
+                <TagIcon size={14} /> Offers
               </button>
 
               <button 
-                className={`smn-pill ${menuSubTab === 'notifications' ? 'active' : ''}`}
-                onClick={() => setMenuSubTab('notifications')}
-              >
-                <Bell size={14} /> 14. Notifications {(pendingRequestsCount + lowStockCount) > 0 ? `(${pendingRequestsCount + lowStockCount})` : ''}
-              </button>
-
-              <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'settings' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('settings')}
               >
-                <Settings size={14} /> 15. Settings
+                <Settings size={14} /> Settings
               </button>
 
               <button 
+                type="button"
                 className={`smn-pill ${menuSubTab === 'account' ? 'active' : ''}`}
                 onClick={() => setMenuSubTab('account')}
               >
-                <UserCheck size={14} /> 16. Account
+                <UserCheck size={14} /> Account
               </button>
             </div>
 
@@ -2275,10 +2227,12 @@ export const AdminConsole = ({
             {/* Sub-view: 07. Inventory Management */}
             {menuSubTab === 'inventory' && (
               <div className="inventory-mgmt-subview">
-                <div className="inv-top-bar">
-                  <div>
-                    <h3>Raw Material & Ingredient Inventory</h3>
-                    <p>Track store room stocks, minimum thresholds & procurement</p>
+                <div className="inv-top-bar" style={{ marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <h3 style={{ margin: 0 }}>Inventory</h3>
+                    <span style={{ background: '#F1F5F9', color: '#475569', padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700 }}>
+                      {inventoryList.length}
+                    </span>
                   </div>
 
                   <button 
@@ -2295,46 +2249,39 @@ export const AdminConsole = ({
                       ]);
                     }}
                   >
-                    <Plus size={16} /> Add Inventory Item
+                    <Plus size={14} /> Add
                   </button>
                 </div>
 
                 <div className="inv-table-card">
-                  <table className="modern-admin-table">
+                  <table className="modern-admin-table inv-compact-table">
                     <thead>
                       <tr>
-                        <th>Item ID</th>
-                        <th>Item Name</th>
-                        <th>Category</th>
-                        <th>Current Stock</th>
-                        <th>Min Threshold</th>
-                        <th>Status</th>
-                        <th>Stock Adjustment</th>
+                        <th>Item</th>
+                        <th>Stock</th>
+                        <th style={{ textAlign: 'right' }}>Adjust</th>
                       </tr>
                     </thead>
                     <tbody>
                       {inventoryList.map(inv => {
                         const isLow = inv.stock <= inv.minThreshold;
                         return (
-                          <tr key={inv.id}>
-                            <td>{inv.id}</td>
-                            <td><strong>{inv.name}</strong></td>
-                            <td>{inv.category}</td>
-                            <td><strong>{inv.stock} {inv.unit}</strong></td>
-                            <td>{inv.minThreshold} {inv.unit}</td>
+                          <tr key={inv.id} className={isLow ? 'inv-row-low' : ''}>
                             <td>
-                              <span className={`stock-status-pill ${isLow ? 'low' : 'good'}`}>
-                                {isLow ? '⚠️ LOW STOCK' : '✓ Sufficient'}
-                              </span>
+                              <strong className="inv-item-name">{inv.name}</strong>
+                              {isLow && <span className="inv-low-tag">LOW</span>}
                             </td>
-                            <td>
+                            <td className={`inv-stock-val ${isLow ? 'low' : ''}`}>
+                              {inv.stock} {inv.unit}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
                               <div className="inv-adjust-btns">
                                 <button onClick={() => {
                                   setInventoryList(inventoryList.map(i => i.id === inv.id ? { ...i, stock: Math.max(0, i.stock - 5) } : i));
-                                }}>- 5</button>
+                                }}>-5</button>
                                 <button onClick={() => {
                                   setInventoryList(inventoryList.map(i => i.id === inv.id ? { ...i, stock: i.stock + 10 } : i));
-                                }}>+ 10</button>
+                                }}>+10</button>
                               </div>
                             </td>
                           </tr>
@@ -2403,77 +2350,97 @@ export const AdminConsole = ({
             {/* Sub-view: 09. Staff Management & Salary */}
             {menuSubTab === 'staff' && (
               <div className="staff-mgmt-subview">
-                {/* Staff Sub-view Mode Switcher */}
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
-                  <button 
-                    className={`smn-pill ${staffSubTab === 'members' ? 'active' : ''}`}
-                    onClick={() => setStaffSubTab('members')}
-                  >
-                    <Users size={14} /> Staff Members ({staffList.length})
-                  </button>
-                  <button 
-                    className={`smn-pill ${staffSubTab === 'salary' ? 'active' : ''}`}
-                    onClick={() => setStaffSubTab('salary')}
-                    style={staffSubTab === 'salary' ? { background: '#16A34A', color: 'white', borderColor: '#16A34A' } : {}}
-                  >
-                    <DollarSign size={14} /> Staff Salary & Payroll ({staffList.filter(s => s.salaryStatus !== 'Paid').length} Pending)
-                  </button>
+                {/* Single-line Staff / Salary Switcher + Action */}
+                <div className="staff-mode-pills">
+                  <div className="staff-tabs-left">
+                    <button 
+                      className={`smn-pill ${staffSubTab === 'members' ? 'active' : ''}`}
+                      onClick={() => setStaffSubTab('members')}
+                    >
+                      <Users size={13} /> Staff ({staffList.length})
+                    </button>
+                    <button 
+                      className={`smn-pill ${staffSubTab === 'salary' ? 'active' : ''}`}
+                      onClick={() => setStaffSubTab('salary')}
+                      style={staffSubTab === 'salary' ? { background: '#16A34A', color: 'white', borderColor: '#16A34A' } : {}}
+                    >
+                      <DollarSign size={13} /> Salary ({staffList.filter(s => s.salaryStatus !== 'Paid').length} Due)
+                    </button>
+                  </div>
+
+                  {staffSubTab === 'members' ? (
+                    <button 
+                      className="btn-add-inv-item"
+                      onClick={() => {
+                        const name = prompt("Enter Staff Name:");
+                        if (!name) return;
+                        const role = prompt("Role (Waiter / Chef / Cashier):") || "Waiter";
+                        const phone = prompt("Mobile Number:") || "9876543210";
+                        const sal = Number(prompt("Monthly Salary (₹):") || 15000);
+                        setStaffList([
+                          ...staffList,
+                          { id: `STF-${staffList.length + 1}`, name, role, phone, shift: 'Full Shift', tables: 'Assigned', status: 'Active', salary: sal, salaryStatus: 'Pending', advancePaid: 0 }
+                        ]);
+                      }}
+                    >
+                      <Plus size={14} /> Add
+                    </button>
+                  ) : (
+                    <button 
+                      className="btn-add-inv-item"
+                      style={{ background: '#16A34A' }}
+                      onClick={() => {
+                        const unpaidStaff = staffList.filter(s => s.salaryStatus !== 'Paid');
+                        if (unpaidStaff.length === 0) {
+                          alert("All staff members have already been paid for this period!");
+                          return;
+                        }
+                        if (window.confirm(`Disburse monthly salary to all ${unpaidStaff.length} pending staff members?`)) {
+                          unpaidStaff.forEach(stf => handlePaySalary(stf));
+                        }
+                      }}
+                    >
+                      <DollarSign size={13} /> Pay All ({staffList.filter(s => s.salaryStatus !== 'Paid').length})
+                    </button>
+                  )}
                 </div>
 
                 {staffSubTab === 'members' ? (
                   <>
-                    <div className="inv-top-bar">
-                      <div>
-                        <h3>Staff Members, Waiters & Roster</h3>
-                        <p>Manage staff attendance, shifts and table assignments</p>
-                      </div>
-                      <button 
-                        className="btn-add-inv-item"
-                        onClick={() => {
-                          const name = prompt("Enter Staff Name:");
-                          if (!name) return;
-                          const role = prompt("Role (Waiter / Chef / Cashier):") || "Waiter";
-                          const phone = prompt("Mobile Number:") || "9876543210";
-                          const sal = Number(prompt("Monthly Salary (₹):") || 15000);
-                          setStaffList([
-                            ...staffList,
-                            { id: `STF-${staffList.length + 1}`, name, role, phone, shift: 'Full Shift', tables: 'Assigned', status: 'Active', salary: sal, salaryStatus: 'Pending', advancePaid: 0 }
-                          ]);
-                        }}
-                      >
-                        <Plus size={16} /> Add Staff Member
-                      </button>
-                    </div>
-
                     <div className="staff-cards-grid">
                       {staffList.map(stf => (
                         <div key={stf.id} className="staff-member-card">
                           <div className="smc-header">
                             <div className="smc-avatar">
-                              <UserCheck size={20} color="#EA580C" />
+                              <UserCheck size={18} color="#EA580C" />
                             </div>
-                            <div>
+                            <div className="smc-title-col">
                               <h4>{stf.name}</h4>
-                              <span className="smc-role-tag">{stf.role}</span>
+                              <div className="smc-badges">
+                                <span className="smc-role-tag">{stf.role}</span>
+                                <span className="smc-status active">• {stf.status}</span>
+                              </div>
                             </div>
+                            <span className={`smc-pay-pill ${stf.salaryStatus === 'Paid' ? 'paid' : 'pending'}`}>
+                              {stf.salaryStatus === 'Paid' ? 'Paid' : 'Pending'}
+                            </span>
                           </div>
-                          <div className="smc-body">
-                            <p>📱 {stf.phone}</p>
-                            <p>🕒 Shift: {stf.shift}</p>
-                            <p>📍 Coverage: {stf.tables}</p>
-                            <p>💰 Salary: ₹{(stf.salary || 15000).toLocaleString('en-IN')}/mo</p>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
-                              <span className="smc-status active">● {stf.status}</span>
-                              <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: 800,
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                                background: stf.salaryStatus === 'Paid' ? '#DCFCE7' : '#FEF3C7',
-                                color: stf.salaryStatus === 'Paid' ? '#166534' : '#92400E'
-                              }}>
-                                {stf.salaryStatus === 'Paid' ? 'Salary Paid' : 'Salary Pending'}
-                              </span>
+                          <div className="smc-meta-grid">
+                            <a href={`tel:${stf.phone}`} className="smc-meta-item smc-phone-link">
+                              <span>Phone</span>
+                              <strong>{stf.phone}</strong>
+                            </a>
+                            <div className="smc-meta-item">
+                              <span>Shift</span>
+                              <strong>{stf.shift}</strong>
+                            </div>
+                            <div className="smc-meta-item">
+                              <span>Tables</span>
+                              <strong>{stf.tables}</strong>
+                            </div>
+                            <div className="smc-meta-item">
+                              <span>Salary</span>
+                              <strong>₹{(stf.salary || 15000).toLocaleString('en-IN')}/mo</strong>
                             </div>
                           </div>
                         </div>
@@ -2482,118 +2449,64 @@ export const AdminConsole = ({
                   </>
                 ) : (
                   <div className="staff-salary-section">
-                    <div className="inv-top-bar">
-                      <div>
-                        <h3>💰 Staff Salary & Monthly Payroll</h3>
-                        <p>Calculate salaries, deduct advances, and disburse staff payments</p>
+                    {/* 3-Col Compact Payroll KPIs */}
+                    <div className="salary-kpi-grid">
+                      <div className="salary-kpi-box">
+                        <span>Budget</span>
+                        <strong>₹{staffList.reduce((acc, s) => acc + (s.salary || 15000), 0).toLocaleString('en-IN')}</strong>
                       </div>
-                      <button 
-                        className="btn-add-inv-item"
-                        onClick={() => {
-                          const unpaidStaff = staffList.filter(s => s.salaryStatus !== 'Paid');
-                          if (unpaidStaff.length === 0) {
-                            alert("All staff members have already been paid for this period!");
-                            return;
-                          }
-                          if (window.confirm(`Disburse monthly salary to all ${unpaidStaff.length} pending staff members?`)) {
-                            unpaidStaff.forEach(stf => handlePaySalary(stf));
-                          }
-                        }}
-                      >
-                        <DollarSign size={16} /> Pay All Pending Salaries
-                      </button>
-                    </div>
-
-                    {/* Payroll KPI Cards */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '20px' }}>
-                      <div style={{ background: '#FFFFFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B' }}>TOTAL MONTHLY BUDGET</span>
-                        <h3 style={{ fontSize: '1.4rem', color: '#0F172A', margin: '6px 0 0' }}>
-                          ₹{staffList.reduce((acc, s) => acc + (s.salary || 15000), 0).toLocaleString('en-IN')}
-                        </h3>
-                        <small style={{ color: '#94A3B8' }}>{staffList.length} staff on payroll</small>
+                      <div className="salary-kpi-box paid">
+                        <span>Paid</span>
+                        <strong>₹{staffList.filter(s => s.salaryStatus === 'Paid').reduce((acc, s) => acc + ((s.salary || 15000) - (s.advancePaid || 0)), 0).toLocaleString('en-IN')}</strong>
                       </div>
-
-                      <div style={{ background: '#FFFFFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#16A34A' }}>DISBURSED SALARY</span>
-                        <h3 style={{ fontSize: '1.4rem', color: '#16A34A', margin: '6px 0 0' }}>
-                          ₹{staffList.filter(s => s.salaryStatus === 'Paid').reduce((acc, s) => acc + ((s.salary || 15000) - (s.advancePaid || 0)), 0).toLocaleString('en-IN')}
-                        </h3>
-                        <small style={{ color: '#16A34A' }}>{staffList.filter(s => s.salaryStatus === 'Paid').length} paid this cycle</small>
-                      </div>
-
-                      <div style={{ background: '#FFFFFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#EA580C' }}>PENDING DISBURSAL</span>
-                        <h3 style={{ fontSize: '1.4rem', color: '#EA580C', margin: '6px 0 0' }}>
-                          ₹{staffList.filter(s => s.salaryStatus !== 'Paid').reduce((acc, s) => acc + ((s.salary || 15000) - (s.advancePaid || 0)), 0).toLocaleString('en-IN')}
-                        </h3>
-                        <small style={{ color: '#EA580C' }}>{staffList.filter(s => s.salaryStatus !== 'Paid').length} awaiting payment</small>
+                      <div className="salary-kpi-box due">
+                        <span>Pending</span>
+                        <strong>₹{staffList.filter(s => s.salaryStatus !== 'Paid').reduce((acc, s) => acc + ((s.salary || 15000) - (s.advancePaid || 0)), 0).toLocaleString('en-IN')}</strong>
                       </div>
                     </div>
 
-                    {/* Salary Table */}
-                    <div className="purchase-table-card">
-                      <table className="modern-admin-table">
-                        <thead>
-                          <tr>
-                            <th>Staff ID</th>
-                            <th>Employee Name</th>
-                            <th>Role</th>
-                            <th>Base Salary</th>
-                            <th>Advance Deductions</th>
-                            <th>Net Payable</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {staffList.map(stf => {
-                            const net = (stf.salary || 15000) - (stf.advancePaid || 0);
-                            return (
-                              <tr key={stf.id}>
-                                <td><strong>{stf.id}</strong></td>
-                                <td>
-                                  <strong>{stf.name}</strong>
-                                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>📱 {stf.phone}</div>
-                                </td>
-                                <td><span className="smc-role-tag">{stf.role}</span></td>
-                                <td>₹{(stf.salary || 15000).toLocaleString('en-IN')}</td>
-                                <td style={{ color: stf.advancePaid > 0 ? '#DC2626' : '#64748B' }}>
-                                  -₹{(stf.advancePaid || 0).toLocaleString('en-IN')}
-                                </td>
-                                <td><strong style={{ color: '#0F172A', fontSize: '0.95rem' }}>₹{net.toLocaleString('en-IN')}</strong></td>
-                                <td>
-                                  <span style={{
-                                    fontSize: '0.75rem',
-                                    fontWeight: 800,
-                                    padding: '3px 8px',
-                                    borderRadius: '50px',
-                                    background: stf.salaryStatus === 'Paid' ? '#DCFCE7' : '#FEF3C7',
-                                    color: stf.salaryStatus === 'Paid' ? '#166534' : '#B45309'
-                                  }}>
-                                    {stf.salaryStatus === 'Paid' ? 'Paid' : 'Pending'}
-                                  </span>
-                                </td>
-                                <td>
-                                  {stf.salaryStatus === 'Paid' ? (
-                                    <span style={{ fontSize: '0.78rem', color: '#16A34A', fontWeight: 800 }}>
-                                      ✅ Disbursed ({stf.salaryPaidDate ? new Date(stf.salaryPaidDate).toLocaleDateString('en-IN') : 'Nov 2026'})
-                                    </span>
-                                  ) : (
-                                    <button 
-                                      className="btn-tbl-action settle"
-                                      onClick={() => handlePaySalary(stf)}
-                                      title="Disburse Salary & Add to Expenses"
-                                    >
-                                      💵 Pay Salary
-                                    </button>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                    {/* Mobile-friendly Salary Cards */}
+                    <div className="salary-cards-list">
+                      {staffList.map(stf => {
+                        const net = (stf.salary || 15000) - (stf.advancePaid || 0);
+                        return (
+                          <div key={stf.id} className="salary-mobile-card">
+                            <div className="sal-card-top">
+                              <div>
+                                <strong>{stf.name}</strong>
+                                <div className="sal-sub-meta">
+                                  <span className="smc-role-tag">{stf.role}</span>
+                                  <span>{stf.phone}</span>
+                                </div>
+                              </div>
+                              <div className="sal-net-col">
+                                <strong className="sal-net-amt">₹{net.toLocaleString('en-IN')}</strong>
+                                <span className={`smc-pay-pill ${stf.salaryStatus === 'Paid' ? 'paid' : 'pending'}`}>
+                                  {stf.salaryStatus === 'Paid' ? 'Paid' : 'Pending'}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="sal-card-bottom">
+                              <span className="sal-breakup">
+                                Base ₹{(stf.salary || 15000).toLocaleString('en-IN')}
+                                {stf.advancePaid > 0 ? ` • Adv -₹${stf.advancePaid.toLocaleString('en-IN')}` : ''}
+                              </span>
+                              {stf.salaryStatus === 'Paid' ? (
+                                <span className="sal-done-txt">
+                                  ✓ {stf.salaryPaidDate ? new Date(stf.salaryPaidDate).toLocaleDateString('en-IN') : 'Paid'}
+                                </span>
+                              ) : (
+                                <button
+                                  className="btn-tbl-action settle"
+                                  onClick={() => handlePaySalary(stf)}
+                                >
+                                  Pay Salary
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -2615,8 +2528,20 @@ export const AdminConsole = ({
                     setCustomers([cust, ...customers]);
                   }
                 }}
-                onSendWhatsApp={(cust) => {
-                  setMenuSubTab('settings');
+                onSendWhatsApp={(cust, type = 'WELCOME') => {
+                  const cleanMob = String(cust.mobile || '').replace(/\D/g, '');
+                  const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
+                  if (!formattedMob) return;
+                  const shop = settings.name || 'VRS Garden Dhaba';
+                  const templates = {
+                    WELCOME: `Hello ${cust.name || 'Guest'}! 🙏 Thank you for dining with *${shop}*. We hope you enjoyed your meal!`,
+                    THANK_YOU: `Thank you ${cust.name || 'Guest'} for visiting *${shop}*! 🙏 Looking forward to serving you again soon.`,
+                    OFFERS: `Hi ${cust.name || 'Guest'}! 🏷️ Special offers are live at *${shop}* this week. Visit us for delicious dhaba specials!`,
+                    BIRTHDAY: `🎂 Happy Birthday ${cust.name || 'Guest'}! Celebrate with a special meal at *${shop}*!`,
+                    RE_ENGAGE: `We miss you at *${shop}*, ${cust.name || 'Guest'}! 🍛 Drop by soon for freshly prepared dishes.`
+                  };
+                  const msg = templates[type] || templates.WELCOME;
+                  window.open(`https://wa.me/${formattedMob}?text=${encodeURIComponent(msg)}`, '_blank');
                 }}
               />
             )}
@@ -2635,11 +2560,11 @@ export const AdminConsole = ({
             {menuSubTab === 'settings' && (
               <div className="settings-mgmt-subview">
                 <div className="settings-editor-box">
-                  <h3>Restaurant Configuration & Hotel Profile</h3>
+                  <h3>Hotel Settings</h3>
                   
                   <div className="settings-fields-grid">
-                    <div className="sfg-field">
-                      <label>Dhaba / Hotel Name</label>
+                    <div className="sfg-field sfg-span-2">
+                      <label>Hotel Name</label>
                       <input 
                         type="text" 
                         value={settings.name || ''} 
@@ -2647,7 +2572,7 @@ export const AdminConsole = ({
                       />
                     </div>
 
-                    <div className="sfg-field">
+                    <div className="sfg-field sfg-span-2">
                       <label>Tagline / Cuisine</label>
                       <input 
                         type="text" 
@@ -2657,7 +2582,7 @@ export const AdminConsole = ({
                     </div>
 
                     <div className="sfg-field">
-                      <label>GST Tax Rate (%)</label>
+                      <label>GST (%)</label>
                       <input 
                         type="number" 
                         value={settings.gst || 5} 
@@ -2666,7 +2591,7 @@ export const AdminConsole = ({
                     </div>
 
                     <div className="sfg-field">
-                      <label>Takeaway Container Packaging Charge (₹)</label>
+                      <label>Packing Fee (₹)</label>
                       <input 
                         type="number" 
                         value={settings.packagingCharge || 15} 
@@ -2674,17 +2599,17 @@ export const AdminConsole = ({
                       />
                     </div>
 
-                    <div className="sfg-field">
-                      <label>Restaurant Phone Helpline</label>
+                    <div className="sfg-field sfg-span-2">
+                      <label>Helpline Phone</label>
                       <input 
-                        type="text" 
+                        type="tel" 
                         value={settings.phone || '9876543210'} 
                         onChange={e => setSettings({ ...settings, phone: e.target.value })} 
                       />
                     </div>
 
-                    <div className="sfg-field">
-                      <label>Thermal Receipt Footer Note</label>
+                    <div className="sfg-field sfg-span-2">
+                      <label>Receipt Footer Note</label>
                       <input 
                         type="text" 
                         value={settings.footerNote || 'Thank you for dining with us! Visit again.'} 
@@ -2700,177 +2625,169 @@ export const AdminConsole = ({
                       alert("Settings saved successfully!");
                     }}
                   >
-                    Save & Update Hotel Profile
+                    Save Settings
                   </button>
                 </div>
               </div>
             )}
 
             {/* Sub-view: 14. Notifications & Live Alerts */}
-            {menuSubTab === 'notifications' && (
-              <div className="notifications-mgmt-subview">
-                <div className="inv-top-bar">
-                  <div>
-                    <h3>🔔 14. Notifications & System Alerts</h3>
-                    <p>Live stream of new orders, customer table assistance calls, low inventory stock & payment settlement alerts</p>
+            {menuSubTab === 'notifications' && (() => {
+              const unresolvedCalls = tableRequests.filter(r => r.status !== 'Resolved');
+              const lowStockAlerts = inventoryList.filter(i => i.stock <= i.minThreshold);
+              const confirmedAlerts = orders.filter(o => o.status === 'Confirmed').slice(0, 8);
+              const settledAlerts = orders.filter(o => o.status === 'Billed').slice(0, 5);
+              const hasAnyAlerts = unresolvedCalls.length + lowStockAlerts.length + confirmedAlerts.length + settledAlerts.length > 0;
+
+              return (
+                <div className="notifications-mgmt-subview">
+                  <div className="inv-top-bar" style={{ marginBottom: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>Alerts</h3>
+                      <span style={{ background: '#F1F5F9', color: '#475569', padding: '2px 8px', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700 }}>
+                        {orders.filter(o => o.status !== 'Billed').length + lowStockCount + pendingRequestsCount}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-add-inv-item"
+                      onClick={() => alert("✅ All alerts marked as read!")}
+                    >
+                      ✓ Mark Read
+                    </button>
                   </div>
-                  <button 
-                    type="button" 
-                    className="btn-add-inv-item"
-                    onClick={() => alert("✅ All alerts marked as read!")}
-                  >
-                    ✓ Mark All as Read
-                  </button>
+
+                  <div className="invoices-summary-strip">
+                    <div className="iss-box">
+                      <span>Total Alerts</span>
+                      <strong>{orders.filter(o => o.status !== 'Billed').length + lowStockCount + pendingRequestsCount}</strong>
+                    </div>
+                    <div className="iss-box">
+                      <span>Active Orders</span>
+                      <strong style={{ color: '#EA580C' }}>{orders.filter(o => o.status === 'Confirmed' || o.status === 'Pending').length}</strong>
+                    </div>
+                    <div className="iss-box">
+                      <span>Low Stock</span>
+                      <strong style={{ color: '#DC2626' }}>{lowStockCount}</strong>
+                    </div>
+                    <div className="iss-box">
+                      <span>Table Calls</span>
+                      <strong style={{ color: '#0284C7' }}>{pendingRequestsCount}</strong>
+                    </div>
+                  </div>
+
+                  <div className="alerts-stream-container">
+                    {!hasAnyAlerts && (
+                      <div className="alert-empty-box">
+                        All caught up — no pending alerts right now.
+                      </div>
+                    )}
+
+                    {/* Table Service Calls */}
+                    {unresolvedCalls.map(req => (
+                      <div key={req.id} className="alert-card table-call">
+                        <div className="ac-icon">🔔</div>
+                        <div className="ac-body">
+                          <h4>Table {cleanTableNumber(req.tableNumber)} • {req.type === 'CALL_WAITER' ? 'Waiter Call' : 'Bill Request'}</h4>
+                          <p>Requested staff attention</p>
+                          <small>{new Date(req.timestamp).toLocaleTimeString()}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="ac-btn"
+                          onClick={() => { setActiveDownTab('order'); setOrderSubTab('assistance'); }}
+                        >
+                          View
+                        </button>
+                      </div>
+                    ))}
+
+                    {/* Low Stock Warnings */}
+                    {lowStockAlerts.map(inv => (
+                      <div key={inv.id} className="alert-card low-stock">
+                        <div className="ac-icon">⚠️</div>
+                        <div className="ac-body">
+                          <h4>Low Stock: {inv.name}</h4>
+                          <p>{inv.stock} {inv.unit} left (min {inv.minThreshold} {inv.unit})</p>
+                          <small>{inv.category} • ₹{inv.costPrice}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="ac-btn warning"
+                          onClick={() => setMenuSubTab('inventory')}
+                        >
+                          Restock
+                        </button>
+                      </div>
+                    ))}
+
+                    {/* Confirmed Orders Alerts */}
+                    {confirmedAlerts.map(ord => (
+                      <div key={ord.id} className="alert-card new-order">
+                        <div className="ac-icon">🧾</div>
+                        <div className="ac-body">
+                          <h4>Order #{ord.id} • {ord.tokenNumber ? `Token #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber)}`}</h4>
+                          <p>₹{ord.netTotal || ord.total} • {ord.items?.map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
+                          <small>{new Date(ord.timestamp || Date.now()).toLocaleTimeString()}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="ac-btn primary"
+                          onClick={() => { setActiveDownTab('order'); setOrderSubTab('all-orders'); }}
+                        >
+                          Open
+                        </button>
+                      </div>
+                    ))}
+
+                    {/* Settled Payment Alerts */}
+                    {settledAlerts.map(ord => (
+                      <div key={ord.id} className="alert-card billed-alert">
+                        <div className="ac-icon">✅</div>
+                        <div className="ac-body">
+                          <h4>Settled #{ord.id} • ₹{ord.netTotal || ord.total}</h4>
+                          <p>{ord.paymentMethod || 'Cash'} • {ord.tokenNumber ? `Token #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber)}`}</p>
+                          <small>{new Date(ord.billedAt || ord.timestamp || Date.now()).toLocaleTimeString()}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="ac-btn success"
+                          onClick={() => { setActiveDownTab('billing'); setBillingSubTab('bills'); }}
+                        >
+                          Bill
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-
-                <div className="invoices-summary-strip">
-                  <div className="iss-box">
-                    <span>Total Alerts</span>
-                    <strong>{orders.filter(o => o.status !== 'Billed').length + lowStockCount + pendingRequestsCount}</strong>
-                  </div>
-                  <div className="iss-box">
-                    <span>Active Orders</span>
-                    <strong style={{ color: '#EA580C' }}>{orders.filter(o => o.status === 'Confirmed' || o.status === 'Pending').length}</strong>
-                  </div>
-                  <div className="iss-box">
-                    <span>Low Stock Items</span>
-                    <strong style={{ color: '#DC2626' }}>{lowStockCount}</strong>
-                  </div>
-                  <div className="iss-box">
-                    <span>Pending Table Calls</span>
-                    <strong style={{ color: '#0284C7' }}>{pendingRequestsCount}</strong>
-                  </div>
-                </div>
-
-                <div className="alerts-stream-container">
-                  {/* Table Service Calls */}
-                  {tableRequests.filter(r => !r.resolved).map(req => (
-                    <div key={req.id} className="alert-card table-call">
-                      <div className="ac-icon">🔔</div>
-                      <div className="ac-body">
-                        <h4>Table {cleanTableNumber(req.tableNumber)} • {req.type === 'CALL_WAITER' ? 'Waiter Assistance Requested' : 'Customer Requested Bill'}</h4>
-                        <p>Customer at Table {cleanTableNumber(req.tableNumber)} has requested staff attention.</p>
-                        <small>{new Date(req.timestamp).toLocaleTimeString()}</small>
-                      </div>
-                      <button 
-                        type="button" 
-                        className="ac-btn"
-                        onClick={() => { setActiveDownTab('order'); setOrderSubTab('assistance'); }}
-                      >
-                        View Table Call
-                      </button>
-                    </div>
-                  ))}
-
-                  {/* Low Stock Warnings */}
-                  {inventoryList.filter(i => i.stock <= i.minThreshold).map(inv => (
-                    <div key={inv.id} className="alert-card low-stock">
-                      <div className="ac-icon">⚠️</div>
-                      <div className="ac-body">
-                        <h4>Low Stock Warning: {inv.name}</h4>
-                        <p>Only {inv.stock} {inv.unit} remaining in dhaba pantry (Minimum threshold: {inv.minThreshold} {inv.unit})</p>
-                        <small>Category: {inv.category} • Cost Price: ₹{inv.costPrice}</small>
-                      </div>
-                      <button 
-                        type="button" 
-                        className="ac-btn warning"
-                        onClick={() => setMenuSubTab('inventory')}
-                      >
-                        Restock
-                      </button>
-                    </div>
-                  ))}
-
-                  {/* Confirmed Orders Alerts */}
-                  {orders.filter(o => o.status === 'Confirmed').slice(0, 8).map(ord => (
-                    <div key={ord.id} className="alert-card new-order">
-                      <div className="ac-icon">🧾</div>
-                      <div className="ac-body">
-                        <h4>New Order #{ord.id} ({ord.orderType || 'Dine-in'})</h4>
-                        <p>{ord.tokenNumber ? `Token #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber)}`} • ₹{ord.netTotal || ord.total} • {ord.items?.map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
-                        <small>{new Date(ord.timestamp || Date.now()).toLocaleTimeString()}</small>
-                      </div>
-                      <button 
-                        type="button" 
-                        className="ac-btn primary"
-                        onClick={() => { setActiveDownTab('order'); setOrderSubTab('all-orders'); }}
-                      >
-                        View Order
-                      </button>
-                    </div>
-                  ))}
-
-                  {/* Settled Payment Alerts */}
-                  {orders.filter(o => o.status === 'Billed').slice(0, 5).map(ord => (
-                    <div key={ord.id} className="alert-card billed-alert">
-                      <div className="ac-icon">✅</div>
-                      <div className="ac-body">
-                        <h4>Bill Settled #{ord.id}</h4>
-                        <p>Paid ₹{ord.netTotal || ord.total} via {ord.paymentMethod || 'Cash'} for {ord.tokenNumber ? `Token #${ord.tokenNumber}` : `Table ${cleanTableNumber(ord.tableNumber)}`}</p>
-                        <small>{new Date(ord.billedAt || ord.timestamp || Date.now()).toLocaleTimeString()}</small>
-                      </div>
-                      <button 
-                        type="button" 
-                        className="ac-btn success"
-                        onClick={() => { setActiveDownTab('billing'); setBillingSubTab('bills'); }}
-                      >
-                        View Invoice
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Sub-view: 16. Account, Profile & Security */}
             {menuSubTab === 'account' && (
               <div className="account-mgmt-subview">
-                <div className="inv-top-bar">
-                  <div>
-                    <h3>👤 16. Account, Profile & Security</h3>
-                    <p>Manage administrative credentials, restaurant identity, terminal sessions & data backup</p>
-                  </div>
-                  <button 
-                    type="button" 
-                    className="btn-add-inv-item"
-                    style={{ background: '#DC2626' }}
-                    onClick={() => {
-                      if (confirm("Are you sure you want to log out of Admin Console?")) {
-                        if (onLogout) onLogout();
-                      }
-                    }}
-                  >
-                    <LogOut size={16} /> Logout Admin Session
-                  </button>
-                </div>
-
                 <div className="account-cards-grid">
                   {/* Profile Card */}
                   <div className="account-card profile-card">
                     <div className="acp-top">
                       <div className="acp-avatar">👨‍💼</div>
                       <div>
-                        <h4>VRS Dhaba Super Administrator</h4>
+                        <h4>Admin Account</h4>
                         <span className="smc-role-tag">Owner / Head Cashier</span>
                       </div>
                     </div>
 
                     <div className="acp-list">
-                      <div className="acp-row"><span>Admin Username:</span><strong>admin</strong></div>
-                      <div className="acp-row"><span>Restaurant Name:</span><strong>{settings.name || "VRS Garden Dhaba"}</strong></div>
-                      <div className="acp-row"><span>Helpline Contact:</span><strong>+91 {settings.phone || "9876543210"}</strong></div>
-                      <div className="acp-row"><span>Campus Location:</span><strong>Salem Highway Main Dhaba Campus</strong></div>
-                      <div className="acp-row"><span>GSTIN Registration:</span><strong>33AAAAA0000A1Z5</strong></div>
-                      <div className="acp-row"><span>Terminal Status:</span><strong style={{ color: '#16A34A' }}>🟢 Online / POS Terminal #01</strong></div>
+                      <div className="acp-row"><span>Username</span><strong>admin</strong></div>
+                      <div className="acp-row"><span>Location</span><strong>Salem Highway Campus</strong></div>
+                      <div className="acp-row"><span>GSTIN</span><strong>33AAAAA0000A1Z5</strong></div>
+                      <div className="acp-row"><span>Terminal</span><strong style={{ color: '#16A34A' }}>Online • POS #01</strong></div>
                     </div>
                   </div>
 
                   {/* Change Password Card */}
                   <div className="account-card security-card">
-                    <h4>🔒 Change Admin Security Password</h4>
-                    <p style={{ fontSize: '0.82rem', color: '#64748B', margin: '0 0 16px' }}>
-                      Update the access passkey for the VRS Dhaba Admin Console
-                    </p>
+                    <h4>Change Password</h4>
 
                     <form onSubmit={(e) => {
                       e.preventDefault();
@@ -2892,34 +2809,34 @@ export const AdminConsole = ({
                       alert("✅ Admin password updated successfully! Please use your new password next time you login.");
                       e.target.reset();
                     }}>
-                      <div className="sfg-field" style={{ marginBottom: 12 }}>
+                      <div className="sfg-field" style={{ marginBottom: 10 }}>
                         <label>Current Password</label>
-                        <input type="password" name="currentPass" placeholder="Enter current password (vrs2024)" required />
+                        <input type="password" name="currentPass" placeholder="Current password" required />
                       </div>
-                      <div className="sfg-field" style={{ marginBottom: 12 }}>
+                      <div className="sfg-field" style={{ marginBottom: 10 }}>
                         <label>New Password</label>
-                        <input type="password" name="newPass" placeholder="Enter new password" required />
+                        <input type="password" name="newPass" placeholder="New password" required />
                       </div>
-                      <div className="sfg-field" style={{ marginBottom: 16 }}>
-                        <label>Confirm New Password</label>
-                        <input type="password" name="confirmPass" placeholder="Re-enter new password" required />
+                      <div className="sfg-field" style={{ marginBottom: 14 }}>
+                        <label>Confirm Password</label>
+                        <input type="password" name="confirmPass" placeholder="Re-enter password" required />
                       </div>
                       <button type="submit" className="btn-save-settings-action" style={{ width: '100%' }}>
-                        Update Security Password
+                        Update Password
                       </button>
                     </form>
                   </div>
 
                   {/* Backup & System Snapshot */}
                   <div className="account-card backup-card">
-                    <h4>💾 System Data Backup & Snapshot</h4>
-                    <p style={{ fontSize: '0.82rem', color: '#64748B', margin: '0 0 14px' }}>
-                      Export complete snapshot of orders, 57-dish menu, daily closing records, inventory, staff & customer CRM
+                    <h4>Data Backup</h4>
+                    <p style={{ fontSize: '0.78rem', color: '#64748B', margin: '0 0 12px' }}>
+                      Export orders, menu, closing records, inventory, staff &amp; customers.
                     </p>
                     <button 
                       type="button" 
                       className="btn-tbl-action"
-                      style={{ width: '100%', padding: '12px', background: '#0284C7', color: 'white', borderRadius: '12px', fontWeight: 800 }}
+                      style={{ width: '100%', padding: '11px', background: '#0284C7', color: 'white', borderRadius: '11px', fontWeight: 800, fontSize: '0.84rem' }}
                       onClick={() => {
                         const backupData = {
                           exportedAt: new Date().toISOString(),
@@ -2942,7 +2859,7 @@ export const AdminConsole = ({
                         alert("✅ Complete ERP data backup snapshot exported successfully!");
                       }}
                     >
-                      📥 Export & Download Full ERP JSON Backup
+                      Download Full Backup (.json)
                     </button>
                   </div>
                 </div>
@@ -3004,17 +2921,18 @@ export const AdminConsole = ({
           <span>Report</span>
         </button>
 
-        {/* 5. Menu (Opens Slide-in 16-Module ERP Sidebar) */}
+        {/* 5. Billing (Create Bill, Bills, Payments; full 16-module menu stays on top-left ☰) */}
         <button 
-          className={`abd-item ${isSidebarOpen || activeDownTab === 'menu' ? 'active' : ''}`}
+          type="button"
+          className={`abd-item ${activeDownTab === 'billing' ? 'active' : ''}`}
           onClick={() => {
-            setIsSidebarOpen(prev => !prev);
+            setActiveDownTab('billing');
+            setBillingSubTab('bills');
           }}
-          title="Open ERP Modules Sidebar"
+          title="Bills & Payments"
         >
-          <UtensilsCrossed size={20} />
-          <span>Menu</span>
-          {lowStockCount > 0 && <span className="abd-badge-dot warning" />}
+          <Receipt size={20} />
+          <span>Billing</span>
         </button>
       </nav>
 
@@ -3100,9 +3018,17 @@ export const AdminConsole = ({
           overflow-x: clip;
           background: #F8FAFC;
           color: #0F172A;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          padding-bottom: 80px;
+          font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          padding-bottom: 84px;
           box-sizing: border-box;
+        }
+
+        .admin-console-layout h1,
+        .admin-console-layout h2,
+        .admin-console-layout h3,
+        .admin-console-layout h4 {
+          font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          letter-spacing: -0.01em;
         }
 
         /* Top Header */
@@ -3294,15 +3220,19 @@ export const AdminConsole = ({
           }
 
           .atb-brand-name {
-            font-size: 0.95rem;
+            font-size: 0.92rem;
           }
 
           .atb-portal-subtitle {
-            font-size: 0.65rem;
+            display: none;
           }
 
           .atb-right {
-            gap: 6px;
+            gap: 5px;
+          }
+
+          .atb-icon-action-btn.print-quick {
+            display: none;
           }
 
           .atb-icon-action-btn {
@@ -3354,8 +3284,8 @@ export const AdminConsole = ({
           display: flex;
           gap: 8px;
           overflow-x: auto;
-          padding-bottom: 14px;
-          margin-bottom: 16px;
+          padding-bottom: 10px;
+          margin-bottom: 12px;
           scrollbar-width: none;
         }
 
@@ -3366,16 +3296,17 @@ export const AdminConsole = ({
         .smn-pill {
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          padding: 8px 16px;
+          padding: 7px 13px;
           border-radius: 50px;
-          font-size: 0.82rem;
+          font-size: 0.78rem;
           font-weight: 700;
           color: #475569;
           white-space: nowrap;
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           cursor: pointer;
+          flex-shrink: 0;
           transition: all 0.2s;
         }
 
@@ -3390,17 +3321,24 @@ export const AdminConsole = ({
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 20px;
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+
+        .dhmb-title-col {
+          min-width: 0;
+          flex: 1;
         }
 
         .dashboard-hero-metric-bar h2 {
-          font-size: 1.4rem;
-          font-weight: 800;
+          font-size: 1.25rem;
+          font-weight: 700;
           margin: 0 0 2px;
+          color: #0F172A;
         }
 
         .dashboard-hero-metric-bar p {
-          font-size: 0.85rem;
+          font-size: 0.8rem;
           color: #64748B;
           margin: 0;
         }
@@ -3408,74 +3346,135 @@ export const AdminConsole = ({
         .dhaba-live-clock {
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          padding: 6px 14px;
+          padding: 6px 12px;
           border-radius: 50px;
-          font-size: 0.85rem;
-          font-weight: 800;
-          display: flex;
+          font-size: 0.78rem;
+          font-weight: 700;
+          display: inline-flex;
           align-items: center;
           gap: 6px;
+          white-space: nowrap;
+          flex-shrink: 0;
+          color: #0F172A;
+          font-variant-numeric: tabular-nums;
         }
 
         .kpi-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-          gap: 16px;
-          margin-bottom: 20px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+
+        @media (max-width: 900px) {
+          .kpi-cards-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
         }
 
         .kpi-card {
           background: #FFFFFF;
-          border-radius: 20px;
-          padding: 20px;
+          border-radius: 16px;
+          padding: 14px 16px;
           border: 1px solid #E2E8F0;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+          cursor: pointer;
+          transition: transform 0.15s, border-color 0.15s;
+          min-width: 0;
+        }
+
+        .kpi-card:hover {
+          transform: translateY(-1px);
+          border-color: #CBD5E1;
         }
 
         .kpi-card-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 10px;
-          font-size: 0.85rem;
-          font-weight: 700;
+          gap: 6px;
+          margin-bottom: 8px;
+          font-size: 0.76rem;
+          font-weight: 600;
           color: #64748B;
         }
 
+        .kpi-icon-chip {
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .kpi-icon-chip.green { background: #DCFCE7; color: #16A34A; }
+        .kpi-icon-chip.orange { background: #FFF7ED; color: #EA580C; }
+        .kpi-icon-chip.blue { background: #E0F2FE; color: #0284C7; }
+        .kpi-icon-chip.purple { background: #F3E8FF; color: #7C3AED; }
+
         .kpi-card h3 {
-          font-size: 1.8rem;
+          font-size: 1.45rem;
           font-weight: 800;
-          margin: 0 0 4px;
+          margin: 0 0 2px;
           color: #0F172A;
+          font-variant-numeric: tabular-nums;
+          line-height: 1.2;
         }
 
         .kpi-card small {
-          font-size: 0.75rem;
-          color: #94A3B8;
+          display: block;
+          font-size: 0.7rem;
+          color: #64748B;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .dashboard-quick-actions-strip {
-          display: flex;
-          gap: 12px;
-          overflow-x: auto;
-          margin-bottom: 24px;
-          padding-bottom: 4px;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+
+        @media (max-width: 720px) {
+          .dashboard-quick-actions-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+          }
         }
 
         .dqa-btn {
           background: #FFFFFF;
-          border: 1.5px solid #E2E8F0;
-          padding: 10px 18px;
+          border: 1px solid #E2E8F0;
+          padding: 11px 12px;
           border-radius: 14px;
-          font-size: 0.85rem;
+          font-size: 0.82rem;
           font-weight: 700;
           color: #1E293B;
           cursor: pointer;
           display: flex;
           align-items: center;
-          gap: 8px;
+          justify-content: center;
+          gap: 7px;
           white-space: nowrap;
-          transition: all 0.2s;
+          transition: all 0.15s;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.02);
+        }
+
+        .dqa-btn.primary {
+          background: #EA580C;
+          border-color: #EA580C;
+          color: #FFFFFF;
+          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+        }
+
+        .dqa-btn.primary:hover {
+          background: #C2410C;
+          border-color: #C2410C;
+          color: #FFFFFF;
         }
 
         .dqa-btn:hover {
@@ -3535,16 +3534,25 @@ export const AdminConsole = ({
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 10px;
           padding: 12px;
           background: #F8FAFC;
           border-radius: 14px;
           border: 1px solid #F1F5F9;
+          cursor: pointer;
         }
 
         .sor-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
+        }
+
+        .sor-text-col {
+          min-width: 0;
+          flex: 1;
         }
 
         .sor-badge {
@@ -3552,20 +3560,23 @@ export const AdminConsole = ({
           color: white;
           font-size: 0.72rem;
           font-weight: 800;
-          padding: 4px 10px;
+          padding: 5px 9px;
           border-radius: 8px;
+          flex-shrink: 0;
         }
 
         .sor-left strong {
-          font-size: 0.88rem;
+          font-size: 0.85rem;
           display: block;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .sor-left p {
           font-size: 0.72rem;
           color: #64748B;
           margin: 0;
-          max-width: 250px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -3573,6 +3584,7 @@ export const AdminConsole = ({
 
         .sor-right {
           text-align: right;
+          flex-shrink: 0;
         }
 
         .sor-right strong {
@@ -3597,33 +3609,24 @@ export const AdminConsole = ({
         .alerts-feed-list {
           display: flex;
           flex-direction: column;
-          gap: 10px;
-          margin-bottom: 20px;
+          gap: 8px;
+          margin-bottom: 14px;
         }
 
         .alert-item-card {
-          padding: 12px 14px;
-          border-radius: 14px;
+          padding: 10px 14px;
+          border-radius: 12px;
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          font-size: 0.82rem;
+          color: #0F172A;
+          cursor: pointer;
         }
 
         .alert-item-card.urgent { background: #FEF2F2; border: 1px solid #FECACA; }
         .alert-item-card.warning { background: #FFFBEB; border: 1px solid #FDE68A; }
         .alert-item-card.info { background: #EFF6FF; border: 1px solid #BFDBFE; }
-        .alert-item-card.neutral { background: #F0FDF4; border: 1px solid #BBF7D0; }
-
-        .alert-item-card strong {
-          display: block;
-          font-size: 0.85rem;
-        }
-
-        .alert-item-card p {
-          font-size: 0.72rem;
-          color: #64748B;
-          margin: 0;
-        }
 
         .btn-resolve-shortcut {
           margin-left: auto;
@@ -3632,69 +3635,32 @@ export const AdminConsole = ({
           padding: 4px 12px;
           border-radius: 50px;
           font-size: 0.72rem;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .account-quick-profile-card {
-          background: #F8FAFC;
-          border-radius: 14px;
-          padding: 14px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          border: 1px solid #E2E8F0;
-        }
-
-        .aqp-avatar {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: #FFF7ED;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .aqp-info strong {
-          display: block;
-          font-size: 0.85rem;
-        }
-
-        .aqp-info small {
-          font-size: 0.72rem;
-          color: #64748B;
-        }
-
-        .btn-logout-small {
-          margin-left: auto;
-          background: none;
-          border: 1px solid #FCA5A5;
-          color: #DC2626;
-          padding: 4px 10px;
-          border-radius: 8px;
-          font-size: 0.75rem;
           font-weight: 700;
+          color: #0F172A;
           cursor: pointer;
+          flex-shrink: 0;
         }
 
         /* Order Management Pipeline */
         .order-pipeline-filter-bar {
           display: flex;
-          flex-direction: column;
-          gap: 12px;
-          margin-bottom: 18px;
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 12px;
         }
 
         .opfb-search-box {
+          flex: 1;
+          min-width: 0;
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          border-radius: 14px;
-          padding: 0 14px;
-          height: 44px;
+          border-radius: 12px;
+          padding: 0 12px;
+          height: 40px;
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
         }
 
         .opfb-search-box input {
@@ -3702,72 +3668,128 @@ export const AdminConsole = ({
           outline: none;
           background: transparent;
           width: 100%;
-          font-size: 0.88rem;
+          min-width: 0;
+          font-size: 0.84rem;
+          color: #0F172A;
         }
 
-        .stage-filter-chips {
+        .opfb-clear-btn {
+          background: #F1F5F9;
+          border: none;
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
           display: flex;
-          gap: 6px;
-          overflow-x: auto;
-          scrollbar-width: none;
-        }
-
-        .stage-filter-chips::-webkit-scrollbar {
-          display: none;
-        }
-
-        .sfc-chip {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          padding: 6px 14px;
-          border-radius: 50px;
-          font-size: 0.78rem;
-          font-weight: 700;
-          color: #64748B;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
-          white-space: nowrap;
+          color: #64748B;
+          flex-shrink: 0;
         }
 
-        .sfc-chip.active {
-          background: #EA580C;
-          color: white;
+        .opfb-stage-select {
+          height: 40px;
+          padding: 0 10px;
+          border-radius: 12px;
+          border: 1px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #334155;
+          font-family: inherit;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          outline: none;
+          flex-shrink: 0;
+        }
+
+        .opfb-stage-select.active {
           border-color: #EA580C;
+          background: #FFF7ED;
+          color: #EA580C;
+        }
+
+        .empty-orders-state {
+          grid-column: 1 / -1;
+          background: #FFFFFF;
+          border: 1.5px dashed #E2E8F0;
+          border-radius: 18px;
+          padding: 36px 20px;
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .empty-orders-state h3 {
+          font-size: 1rem;
+          font-weight: 700;
+          color: #0F172A;
+          margin: 4px 0 0;
+        }
+
+        .empty-orders-state p {
+          font-size: 0.82rem;
+          color: #64748B;
+          margin: 0;
         }
 
         .orders-cards-responsive-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-          gap: 14px;
+          gap: 12px;
         }
 
         .order-card-tile {
           background: #FFFFFF;
-          border-radius: 18px;
-          padding: 18px;
+          border-radius: 14px;
+          padding: 12px 14px;
           border: 1px solid #E2E8F0;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
           display: flex;
           flex-direction: column;
-          gap: 10px;
+          gap: 8px;
         }
 
         .oct-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 8px;
+        }
+
+        .oct-title-group {
+          display: flex;
+          align-items: baseline;
+          gap: 6px;
+          min-width: 0;
         }
 
         .oct-table-badge {
-          font-size: 1.05rem;
-          font-weight: 800;
+          font-size: 0.98rem;
+          font-weight: 700;
           color: #0F172A;
         }
 
+        .oct-order-id {
+          font-size: 0.74rem;
+          color: #64748B;
+          font-weight: 500;
+        }
+
+        .oct-right-meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+
         .oct-status-tag {
-          font-size: 0.72rem;
-          font-weight: 800;
-          padding: 3px 10px;
+          font-size: 0.68rem;
+          font-weight: 700;
+          padding: 3px 9px;
           border-radius: 50px;
+          flex-shrink: 0;
         }
 
         .oct-status-tag.confirmed { background: #DCFCE7; color: #15803D; }
@@ -3776,65 +3798,58 @@ export const AdminConsole = ({
         .oct-status-tag.ready { background: #DBEAFE; color: #1E40AF; }
         .oct-status-tag.billed { background: #F1F5F9; color: #475569; }
 
-        .oct-meta-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 0.82rem;
-          color: #64748B;
-        }
-
         .oct-net-price {
-          font-size: 1.15rem;
+          font-size: 1rem;
           font-weight: 800;
           color: #0F172A;
+          font-variant-numeric: tabular-nums;
         }
 
         .oct-cust-row {
-          font-size: 0.78rem;
-          color: #475569;
-          font-weight: 600;
+          font-size: 0.74rem;
+          color: #64748B;
         }
 
         .oct-items-list {
-          background: #F8FAFC;
-          border-radius: 12px;
-          padding: 10px 12px;
+          border-top: 1px solid #F1F5F9;
+          padding-top: 7px;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          gap: 3px;
         }
 
         .oct-item-row {
           display: flex;
           justify-content: space-between;
-          font-size: 0.82rem;
+          font-size: 0.8rem;
           color: #334155;
         }
 
         .oct-actions-bar {
           display: flex;
-          gap: 6px;
-          flex-wrap: wrap;
-          margin-top: 6px;
+          gap: 8px;
+          margin-top: 2px;
         }
 
         .btn-stg {
-          padding: 6px 12px;
-          border-radius: 8px;
-          font-size: 0.78rem;
-          font-weight: 800;
+          flex: 1;
+          height: 36px;
+          padding: 0 12px;
+          border-radius: 10px;
+          font-size: 0.8rem;
+          font-weight: 700;
           cursor: pointer;
           border: none;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          justify-content: center;
+          gap: 5px;
+          white-space: nowrap;
         }
 
         .btn-bill-action {
           background: #EA580C;
           color: white;
-          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
         }
         .btn-bill-action:hover {
           background: #C2410C;
@@ -4096,27 +4111,37 @@ export const AdminConsole = ({
 
         .invoices-summary-strip {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 12px;
-          margin-bottom: 16px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        @media (min-width: 768px) {
+          .invoices-summary-strip {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
         }
 
         .iss-box {
           background: #FFFFFF;
-          padding: 16px;
-          border-radius: 16px;
+          padding: 10px 12px;
+          border-radius: 12px;
           border: 1px solid #E2E8F0;
+          min-width: 0;
         }
 
         .iss-box span {
           display: block;
-          font-size: 0.78rem;
+          font-size: 0.7rem;
+          font-weight: 700;
           color: #64748B;
-          margin-bottom: 4px;
+          margin-bottom: 2px;
         }
 
         .iss-box strong {
-          font-size: 1.35rem;
+          font-size: 1.15rem;
+          font-weight: 800;
+          font-variant-numeric: tabular-nums;
         }
 
         .invoices-table-card,
@@ -4132,10 +4157,248 @@ export const AdminConsole = ({
 
         .pay-method-badge {
           background: #F1F5F9;
-          padding: 3px 8px;
+          color: #334155;
+          padding: 2px 7px;
           border-radius: 6px;
-          font-size: 0.75rem;
+          font-size: 0.72rem;
           font-weight: 700;
+          white-space: nowrap;
+        }
+
+        .bill-empty-box {
+          background: #FFFFFF;
+          border: 1px dashed #CBD5E1;
+          border-radius: 14px;
+          padding: 24px 16px;
+          text-align: center;
+          font-size: 0.84rem;
+          font-weight: 600;
+          color: #64748B;
+        }
+
+        .bill-cards-list {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .bill-mobile-card {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 14px;
+          padding: 13px 14px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+        }
+
+        .bmc-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .bmc-title-wrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+        }
+
+        .bmc-title-wrap strong {
+          font-size: 0.96rem;
+          font-weight: 800;
+          color: #0F172A;
+        }
+
+        .bmc-id {
+          font-size: 0.74rem;
+          font-weight: 700;
+          color: #64748B;
+        }
+
+        .bmc-mid {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .bmc-meta {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 5px;
+          font-size: 0.75rem;
+          color: #64748B;
+          font-weight: 600;
+          min-width: 0;
+        }
+
+        .bmc-amount {
+          font-size: 1.08rem;
+          font-weight: 800;
+          color: #0F172A;
+          white-space: nowrap;
+          flex-shrink: 0;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .bmc-actions {
+          display: flex;
+          gap: 8px;
+          padding-top: 4px;
+          border-top: 1px solid #F1F5F9;
+        }
+
+        .bmc-btn {
+          flex: 1;
+          height: 34px;
+          border-radius: 9px;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #334155;
+          font-size: 0.78rem;
+          font-weight: 700;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+
+        .bmc-btn.wa {
+          background: #ECFDF5;
+          border-color: #A7F3D0;
+          color: #15803D;
+        }
+
+        .bmc-btn.settle {
+          background: #EA580C;
+          border-color: #EA580C;
+          color: #FFFFFF;
+        }
+
+        .pay-method-cards-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+
+        .pm-stat-card {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 12px;
+          padding: 10px;
+          min-width: 0;
+        }
+
+        .pmsc-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 4px;
+          margin-bottom: 4px;
+        }
+
+        .pmsc-header span {
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: #64748B;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .pm-stat-card h3 {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .pm-stat-card p {
+          font-size: 0.66rem;
+          color: #94A3B8;
+          margin: 2px 0 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .payments-log-card {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 14px;
+          padding: 14px;
+          margin-top: 12px;
+        }
+
+        .payments-log-card h4 {
+          font-size: 0.92rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 10px;
+        }
+
+        .pay-log-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .pay-log-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding: 10px 12px;
+          background: #F8FAFC;
+          border: 1px solid #EEF2F6;
+          border-radius: 10px;
+        }
+
+        .pll-left {
+          min-width: 0;
+        }
+
+        .pll-top {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .pll-top strong {
+          font-size: 0.86rem;
+          font-weight: 800;
+          color: #0F172A;
+        }
+
+        .pll-sub {
+          display: block;
+          font-size: 0.72rem;
+          color: #64748B;
+          margin-top: 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .pll-right {
+          text-align: right;
+          flex-shrink: 0;
+        }
+
+        .pll-right .pay-status-badge {
+          display: block;
+          margin-top: 2px;
+          font-size: 0.7rem;
+          font-weight: 700;
+          color: #16A34A;
         }
 
         .tbl-btn-actions {
@@ -4159,73 +4422,125 @@ export const AdminConsole = ({
         /* 12. Daily Closing Card */
         .daily-closing-card {
           background: #FFFFFF;
-          border-radius: 22px;
-          padding: 24px;
+          border-radius: 16px;
+          padding: 16px;
           border: 1px solid #E2E8F0;
           max-width: 650px;
           margin: 0 auto;
         }
 
         .dcc-header {
-          border-bottom: 1px solid #E2E8F0;
-          padding-bottom: 14px;
-          margin-bottom: 16px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          border-bottom: 1px solid #EEF2F6;
+          padding-bottom: 10px;
+          margin-bottom: 12px;
         }
 
         .dcc-header h2 {
-          font-size: 1.25rem;
-          margin: 0 0 4px;
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0;
         }
 
-        .dcc-header p {
-          font-size: 0.82rem;
+        .dcc-date-pill {
+          font-size: 0.72rem;
+          font-weight: 700;
           color: #64748B;
-          margin: 0;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          padding: 4px 8px;
+          border-radius: 999px;
+          white-space: nowrap;
         }
 
         .dcc-breakdown-table {
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-bottom: 20px;
+          gap: 10px;
+          margin-bottom: 14px;
         }
 
         .dcc-row {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          font-size: 0.92rem;
+          gap: 12px;
+          font-size: 0.86rem;
+          color: #334155;
+        }
+
+        .dcc-row > span {
+          min-width: 0;
+          font-weight: 600;
+        }
+
+        .dcc-row > strong {
+          white-space: nowrap;
+          flex-shrink: 0;
+          font-weight: 800;
+          color: #0F172A;
+          font-variant-numeric: tabular-nums;
         }
 
         .dcc-edit-input {
           display: flex;
           align-items: center;
           gap: 4px;
+          flex-shrink: 0;
         }
 
         .dcc-edit-input input {
-          width: 90px;
-          padding: 6px 8px;
+          width: 86px;
+          padding: 5px 8px;
           border-radius: 8px;
-          border: 1px solid #CBD5E1;
-          font-weight: bold;
+          border: 1.5px solid #CBD5E1;
+          font-weight: 800;
+          font-size: 0.86rem;
           text-align: right;
+          font-variant-numeric: tabular-nums;
         }
 
         .dcc-divider {
           border-top: 1px dashed #CBD5E1;
-          margin: 8px 0;
+          margin: 4px 0;
         }
 
         .dcc-row.net-total-row {
           background: #F8FAFC;
-          padding: 14px;
+          padding: 12px;
           border-radius: 12px;
+          border: 1px solid #EEF2F6;
+        }
+
+        .dcc-net-label {
+          min-width: 0;
+        }
+
+        .dcc-net-label strong {
+          display: block;
+          font-size: 0.88rem;
+          font-weight: 800;
+          color: #0F172A;
+        }
+
+        .dcc-net-label small {
+          display: block;
+          font-size: 0.7rem;
+          color: #64748B;
+          margin-top: 2px;
         }
 
         .grand-cash-amount {
-          font-size: 1.4rem;
+          font-size: 1.25rem;
+          font-weight: 800;
           color: #0284C7;
+          white-space: nowrap;
+          flex-shrink: 0;
+          font-variant-numeric: tabular-nums;
         }
 
         .btn-finalize-day {
@@ -4233,72 +4548,268 @@ export const AdminConsole = ({
           background: #16A34A;
           color: white;
           border: none;
-          padding: 16px;
-          border-radius: 14px;
-          font-size: 1.05rem;
+          padding: 12px 14px;
+          border-radius: 12px;
+          font-size: 0.9rem;
           font-weight: 800;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
+          gap: 6px;
           cursor: pointer;
         }
 
         /* 07 & 09: Staff and Inventory */
+        .staff-mode-pills {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+
+        .staff-tabs-left {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+        }
+
+        .staff-tabs-left .smn-pill {
+          padding: 6px 10px;
+          font-size: 0.76rem;
+        }
+
         .staff-cards-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-          gap: 14px;
+          grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+          gap: 10px;
         }
 
         .staff-member-card {
           background: #FFFFFF;
-          border-radius: 18px;
-          padding: 18px;
-          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 13px 14px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
         }
 
         .smc-header {
           display: flex;
           align-items: center;
-          gap: 12px;
-          margin-bottom: 12px;
+          gap: 10px;
+          margin-bottom: 10px;
         }
 
         .smc-avatar {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
           background: #FFF7ED;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .smc-title-col {
+          flex: 1;
+          min-width: 0;
         }
 
         .smc-header h4 {
           margin: 0 0 2px;
-          font-size: 1rem;
+          font-size: 0.94rem;
+          font-weight: 800;
+          color: #0F172A;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .smc-badges {
+          display: flex;
+          align-items: center;
+          gap: 6px;
         }
 
         .smc-role-tag {
-          font-size: 0.72rem;
+          font-size: 0.68rem;
           font-weight: 800;
           color: #EA580C;
           background: #FFF7ED;
-          padding: 2px 8px;
-          border-radius: 4px;
-        }
-
-        .smc-body p {
-          font-size: 0.8rem;
-          color: #475569;
-          margin: 0 0 4px;
+          padding: 2px 7px;
+          border-radius: 5px;
         }
 
         .smc-status.active {
           color: #16A34A;
+          font-weight: 700;
+          font-size: 0.72rem;
+        }
+
+        .smc-pay-pill {
+          font-size: 0.68rem;
           font-weight: 800;
-          font-size: 0.75rem;
+          padding: 3px 8px;
+          border-radius: 999px;
+          flex-shrink: 0;
+        }
+
+        .smc-pay-pill.paid {
+          background: #DCFCE7;
+          color: #166534;
+        }
+
+        .smc-pay-pill.pending {
+          background: #FEF3C7;
+          color: #92400E;
+        }
+
+        .smc-meta-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px 10px;
+          background: #F8FAFC;
+          border: 1px solid #EEF2F6;
+          border-radius: 10px;
+          padding: 9px 10px;
+        }
+
+        .smc-meta-item {
+          min-width: 0;
+          text-decoration: none;
+        }
+
+        .smc-meta-item span {
+          display: block;
+          font-size: 0.66rem;
+          font-weight: 600;
+          color: #64748B;
+        }
+
+        .smc-meta-item strong {
+          display: block;
+          font-size: 0.78rem;
+          font-weight: 700;
+          color: #0F172A;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .smc-phone-link strong {
+          color: #0284C7;
+        }
+
+        .salary-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .salary-kpi-box {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 12px;
+          padding: 10px;
+          min-width: 0;
+        }
+
+        .salary-kpi-box span {
+          display: block;
+          font-size: 0.66rem;
+          font-weight: 700;
+          color: #64748B;
+          text-transform: uppercase;
+        }
+
+        .salary-kpi-box strong {
+          display: block;
+          font-size: 0.98rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin-top: 2px;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .salary-kpi-box.paid strong { color: #16A34A; }
+        .salary-kpi-box.due strong { color: #EA580C; }
+
+        .salary-cards-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .salary-mobile-card {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 12px;
+          padding: 12px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .sal-card-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 8px;
+        }
+
+        .sal-card-top strong {
+          font-size: 0.92rem;
+          font-weight: 800;
+          color: #0F172A;
+        }
+
+        .sal-sub-meta {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 3px;
+          font-size: 0.72rem;
+          color: #64748B;
+        }
+
+        .sal-net-col {
+          text-align: right;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 3px;
+        }
+
+        .sal-net-amt {
+          font-size: 1rem;
+          font-weight: 800;
+          color: #0F172A;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .sal-card-bottom {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          padding-top: 6px;
+          border-top: 1px solid #F1F5F9;
+        }
+
+        .sal-breakup {
+          font-size: 0.74rem;
+          color: #64748B;
+          font-weight: 600;
+        }
+
+        .sal-done-txt {
+          font-size: 0.74rem;
+          color: #16A34A;
+          font-weight: 800;
         }
 
         .inv-top-bar,
@@ -4306,7 +4817,22 @@ export const AdminConsole = ({
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 16px;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-bottom: 12px;
+        }
+
+        .inv-top-bar h3 {
+          font-size: 1.05rem;
+          font-weight: 800;
+          margin: 0 0 2px;
+          color: #0F172A;
+        }
+
+        .inv-top-bar p {
+          font-size: 0.76rem;
+          color: #64748B;
+          margin: 0;
         }
 
         .btn-add-new-dish,
@@ -4314,62 +4840,129 @@ export const AdminConsole = ({
           background: #0F172A;
           color: white;
           border: none;
-          padding: 10px 18px;
-          border-radius: 12px;
-          font-size: 0.85rem;
+          padding: 8px 13px;
+          border-radius: 10px;
+          font-size: 0.78rem;
           font-weight: 800;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
+          white-space: nowrap;
+          flex-shrink: 0;
           cursor: pointer;
+        }
+
+        .inv-compact-table th,
+        .inv-compact-table td {
+          padding: 10px 11px;
+        }
+
+        .inv-item-name {
+          font-size: 0.84rem;
+          font-weight: 700;
+          color: #0F172A;
+        }
+
+        .inv-low-tag {
+          display: inline-block;
+          margin-left: 6px;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: #FEE2E2;
+          color: #DC2626;
+          font-size: 0.65rem;
+          font-weight: 800;
+          vertical-align: middle;
+        }
+
+        .inv-stock-val {
+          font-weight: 800;
+          font-size: 0.84rem;
+          color: #0F172A;
+          white-space: nowrap;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .inv-stock-val.low {
+          color: #DC2626;
         }
 
         .inv-adjust-btns {
-          display: flex;
-          gap: 6px;
+          display: inline-flex;
+          gap: 5px;
+          justify-content: flex-end;
         }
 
         .inv-adjust-btns button {
-          padding: 4px 10px;
-          border-radius: 6px;
+          padding: 5px 9px;
+          border-radius: 7px;
           border: 1px solid #CBD5E1;
           background: #F8FAFC;
           cursor: pointer;
-          font-weight: 700;
+          font-size: 0.76rem;
+          font-weight: 800;
+          color: #0F172A;
+          white-space: nowrap;
         }
 
         /* 15. Settings view */
         .settings-editor-box {
           background: #FFFFFF;
-          border-radius: 20px;
-          padding: 24px;
+          border-radius: 16px;
+          padding: 16px;
           border: 1px solid #E2E8F0;
           max-width: 700px;
           margin: 0 auto;
         }
 
+        .settings-editor-box h3 {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 12px;
+        }
+
         .settings-fields-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 16px;
-          margin: 18px 0;
+          gap: 10px 12px;
+          margin: 0 0 14px;
+        }
+
+        .sfg-field.sfg-span-2 {
+          grid-column: span 2;
+        }
+
+        @media (min-width: 640px) {
+          .sfg-field.sfg-span-2 {
+            grid-column: span 1;
+          }
         }
 
         .sfg-field label {
           display: block;
-          font-size: 0.78rem;
+          font-size: 0.74rem;
           font-weight: 700;
-          color: #64748B;
-          margin-bottom: 6px;
+          color: #475569;
+          margin-bottom: 4px;
         }
 
         .sfg-field input {
           width: 100%;
           box-sizing: border-box;
-          padding: 10px;
+          padding: 9px 11px;
           border-radius: 10px;
-          border: 1px solid #CBD5E1;
-          font-size: 0.88rem;
+          border: 1.5px solid #E2E8F0;
+          font-size: 0.86rem;
+          font-weight: 600;
+          color: #0F172A;
+          background: #F8FAFC;
+        }
+
+        .sfg-field input:focus {
+          outline: none;
+          border-color: #E8621A;
+          background: #FFFFFF;
         }
 
         .btn-save-settings-action {
@@ -4377,9 +4970,9 @@ export const AdminConsole = ({
           background: #EA580C;
           color: white;
           border: none;
-          padding: 14px;
+          padding: 12px;
           border-radius: 12px;
-          font-size: 0.95rem;
+          font-size: 0.9rem;
           font-weight: 800;
           cursor: pointer;
         }
@@ -4397,7 +4990,7 @@ export const AdminConsole = ({
           display: flex;
           justify-content: space-around;
           align-items: center;
-          padding: 10px 14px 12px;
+          padding: 8px 6px 10px;
           z-index: 2000;
           box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
         }
@@ -4408,18 +5001,22 @@ export const AdminConsole = ({
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 4px;
+          justify-content: center;
+          gap: 3px;
           color: #64748B;
           cursor: pointer;
           position: relative;
-          padding: 4px 12px;
+          padding: 4px 2px;
           flex: 1;
+          min-width: 0;
           transition: all 0.2s;
         }
 
         .abd-item span {
-          font-size: 0.72rem;
+          font-size: 0.68rem;
           font-weight: 700;
+          white-space: nowrap;
+          line-height: 1.1;
         }
 
         .abd-item.active {
@@ -4486,10 +5083,10 @@ export const AdminConsole = ({
         }
 
         .asd-quick-shortcuts {
-          display: flex;
-          flex-wrap: wrap;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 6px;
-          padding: 4px 16px 12px;
+          padding: 4px 14px 10px;
           border-bottom: 1px solid #F1F5F9;
           flex-shrink: 0;
         }
@@ -4497,14 +5094,15 @@ export const AdminConsole = ({
         .asd-qs-btn {
           background: #F8FAFC;
           border: 1px solid #E2E8F0;
-          border-radius: 50px;
-          padding: 4px 9px;
-          font-size: 0.72rem;
+          border-radius: 10px;
+          padding: 6px 4px;
+          font-size: 0.7rem;
           font-weight: 700;
           color: #334155;
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          justify-content: center;
+          gap: 3px;
           white-space: nowrap;
           cursor: pointer;
           transition: all 0.15s;
@@ -4531,7 +5129,7 @@ export const AdminConsole = ({
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 18px 18px 14px;
+          padding: 14px 16px;
           border-bottom: 1px solid #F1F5F9;
           background: #FAFAFC;
         }
@@ -4539,37 +5137,34 @@ export const AdminConsole = ({
         .asd-brand-info {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
         }
 
         .asd-logo-bubble {
-          width: 42px;
-          height: 42px;
-          border-radius: 14px;
+          width: 36px;
+          height: 36px;
+          border-radius: 11px;
           background: linear-gradient(135deg, #EA580C, #C2410C);
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+          box-shadow: 0 3px 10px rgba(234, 88, 12, 0.25);
           flex-shrink: 0;
         }
 
         .asd-title {
-          font-size: 1.05rem;
+          font-size: 0.98rem;
           font-weight: 800;
           color: #0F172A;
-          margin: 0 0 2px;
+          margin: 0;
           line-height: 1.2;
         }
 
-        .asd-badge {
-          font-size: 0.72rem;
-          font-weight: 800;
-          color: #EA580C;
-          background: #FFF7ED;
-          padding: 2px 8px;
-          border-radius: 6px;
-          display: inline-block;
+        .asd-subcount {
+          font-size: 0.7rem;
+          font-weight: 600;
+          color: #64748B;
+          display: block;
         }
 
         .asd-close-btn {
@@ -4593,12 +5188,12 @@ export const AdminConsole = ({
         }
 
         .asd-search-box {
-          margin: 12px 16px 8px;
+          margin: 10px 14px 8px;
           background: #F8FAFC;
           border: 1px solid #E2E8F0;
-          border-radius: 12px;
+          border-radius: 11px;
           padding: 0 12px;
-          height: 42px;
+          height: 38px;
           display: flex;
           align-items: center;
           gap: 8px;
@@ -4610,7 +5205,7 @@ export const AdminConsole = ({
           background: transparent;
           outline: none;
           width: 100%;
-          font-size: 0.85rem;
+          font-size: 0.84rem;
           color: #0F172A;
         }
 
@@ -4627,11 +5222,14 @@ export const AdminConsole = ({
 
         .asd-modules-list {
           flex: 1;
+          min-height: 0;
           overflow-y: auto;
-          padding: 8px 14px;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+          padding: 6px 12px;
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 3px;
         }
 
         .asd-module-group {
@@ -4644,8 +5242,8 @@ export const AdminConsole = ({
           align-items: center;
           justify-content: space-between;
           gap: 8px;
-          padding: 9px 12px;
-          border-radius: 14px;
+          padding: 7px 10px;
+          border-radius: 12px;
           cursor: pointer;
           transition: all 0.15s;
           border: 1px solid transparent;
@@ -4677,9 +5275,9 @@ export const AdminConsole = ({
         }
 
         .asd-module-icon-wrap {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
+          width: 32px;
+          height: 32px;
+          border-radius: 9px;
           background: #F1F5F9;
           display: flex;
           align-items: center;
@@ -4696,10 +5294,10 @@ export const AdminConsole = ({
 
         .asd-module-name {
           display: block;
-          font-size: 0.86rem;
+          font-size: 0.85rem;
           font-weight: 700;
           color: #0F172A;
-          line-height: 1.2;
+          line-height: 1.25;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -4826,6 +5424,20 @@ export const AdminConsole = ({
           box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
         }
 
+        .asd-footer-kitchen {
+          background: #FFF7ED;
+          color: #EA580C;
+          border: 1px solid #FFEDD5;
+          padding: 6px 10px;
+          border-radius: 50px;
+          font-size: 0.75rem;
+          font-weight: 800;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+
         .asd-footer-logout {
           background: #FEE2E2;
           color: #DC2626;
@@ -4849,48 +5461,54 @@ export const AdminConsole = ({
         .alerts-stream-container {
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-top: 14px;
+          gap: 8px;
+          margin-top: 8px;
+        }
+
+        .alert-empty-box {
+          background: #FFFFFF;
+          border: 1px dashed #CBD5E1;
+          border-radius: 12px;
+          padding: 20px;
+          text-align: center;
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: #64748B;
         }
 
         .alert-card {
           background: #FFFFFF;
-          border-radius: 16px;
-          padding: 16px 20px;
-          border: 1px solid #F1F5F9;
+          border-radius: 12px;
+          padding: 12px 14px;
+          border: 1px solid #EEF2F6;
           display: flex;
           align-items: center;
-          gap: 16px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-          transition: transform 0.15s;
-        }
-
-        .alert-card:hover {
-          transform: translateY(-1px);
+          gap: 10px;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
         }
 
         .alert-card.table-call {
-          border-left: 5px solid #0284C7;
+          border-left: 4px solid #0284C7;
           background: #F0F9FF;
         }
 
         .alert-card.low-stock {
-          border-left: 5px solid #DC2626;
+          border-left: 4px solid #DC2626;
           background: #FEF2F2;
         }
 
         .alert-card.new-order {
-          border-left: 5px solid #EA580C;
+          border-left: 4px solid #EA580C;
           background: #FFF7ED;
         }
 
         .alert-card.billed-alert {
-          border-left: 5px solid #16A34A;
+          border-left: 4px solid #16A34A;
           background: #F0FDF4;
         }
 
         .ac-icon {
-          font-size: 1.8rem;
+          font-size: 1.3rem;
           flex-shrink: 0;
         }
 
@@ -4900,30 +5518,31 @@ export const AdminConsole = ({
         }
 
         .ac-body h4 {
-          font-size: 0.95rem;
+          font-size: 0.86rem;
           font-weight: 800;
           color: #0F172A;
-          margin: 0 0 4px;
+          margin: 0 0 2px;
         }
 
         .ac-body p {
-          font-size: 0.85rem;
+          font-size: 0.76rem;
           color: #475569;
-          margin: 0 0 4px;
+          margin: 0 0 2px;
+          line-height: 1.3;
         }
 
         .ac-body small {
-          font-size: 0.75rem;
+          font-size: 0.68rem;
           color: #94A3B8;
           font-weight: 600;
         }
 
         .ac-btn {
-          padding: 8px 16px;
-          border-radius: 10px;
+          padding: 7px 11px;
+          border-radius: 9px;
           border: none;
           font-weight: 800;
-          font-size: 0.78rem;
+          font-size: 0.74rem;
           cursor: pointer;
           white-space: nowrap;
           background: #0284C7;
@@ -4940,16 +5559,16 @@ export const AdminConsole = ({
         .account-cards-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-          gap: 16px;
-          margin-top: 14px;
+          gap: 12px;
+          margin-top: 4px;
         }
 
         .account-card {
           background: #FFFFFF;
-          border-radius: 18px;
-          padding: 24px;
-          border: 1px solid #F1F5F9;
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+          border-radius: 16px;
+          padding: 16px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
         }
 
         .acp-top {
@@ -5006,56 +5625,62 @@ export const AdminConsole = ({
         .edit-price-view {
           display: flex;
           flex-direction: column;
-          gap: 14px;
+          gap: 10px;
         }
 
-        .ep-header-card {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 18px;
-          padding: 18px 20px;
+        .ep-top-row {
           display: flex;
-          flex-wrap: wrap;
           justify-content: space-between;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          padding: 2px 2px 0;
         }
 
-        .ep-header-card h2 {
-          font-size: 1.2rem;
+        .ep-title-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ep-top-row h2 {
+          font-size: 1.15rem;
           font-weight: 800;
-          margin: 0 0 4px;
+          margin: 0;
           color: #0F172A;
         }
 
-        .ep-header-card p {
-          font-size: 0.8rem;
+        .ep-count-pill {
+          font-size: 0.72rem;
+          font-weight: 700;
           color: #64748B;
-          margin: 0;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          padding: 2px 8px;
+          border-radius: 50px;
         }
 
         .ep-save-all-btn {
           background: #16A34A;
           color: #FFFFFF;
           border: none;
-          padding: 10px 18px;
-          border-radius: 12px;
-          font-size: 0.85rem;
-          font-weight: 800;
+          padding: 7px 14px;
+          border-radius: 50px;
+          font-size: 0.78rem;
+          font-weight: 700;
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+          box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
         }
 
         .ep-saved-toast {
           background: #DCFCE7;
           border: 1px solid #86EFAC;
           color: #166534;
-          padding: 12px 16px;
-          border-radius: 14px;
-          font-size: 0.85rem;
+          padding: 10px 14px;
+          border-radius: 12px;
+          font-size: 0.8rem;
           font-weight: 700;
           display: flex;
           align-items: center;
@@ -5064,16 +5689,19 @@ export const AdminConsole = ({
 
         .ep-controls-bar {
           display: flex;
-          flex-direction: column;
-          gap: 10px;
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
         }
 
         .ep-search-box {
+          flex: 1;
+          min-width: 0;
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          border-radius: 14px;
-          padding: 0 14px;
-          height: 44px;
+          border-radius: 12px;
+          padding: 0 12px;
+          height: 40px;
           display: flex;
           align-items: center;
           gap: 8px;
@@ -5085,70 +5713,65 @@ export const AdminConsole = ({
           outline: none;
           background: transparent;
           width: 100%;
-          font-size: 0.88rem;
-          font-weight: 600;
+          min-width: 0;
+          font-size: 0.84rem;
+          font-weight: 500;
           color: #0F172A;
         }
 
         .ep-clear-btn {
           background: #F1F5F9;
           border: none;
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
           border-radius: 50%;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
           color: #64748B;
-        }
-
-        .ep-cat-pills {
-          display: flex;
-          gap: 8px;
-          overflow-x: auto;
-          padding-bottom: 4px;
-          scrollbar-width: none;
-        }
-
-        .ep-cat-pills::-webkit-scrollbar {
-          display: none;
-        }
-
-        .ep-cat-chip {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          padding: 7px 14px;
-          border-radius: 50px;
-          font-size: 0.78rem;
-          font-weight: 700;
-          color: #475569;
-          white-space: nowrap;
-          cursor: pointer;
           flex-shrink: 0;
         }
 
-        .ep-cat-chip.active {
-          background: #EA580C;
-          color: #FFFFFF;
+        .ep-cat-select {
+          height: 40px;
+          max-width: 155px;
+          padding: 0 10px;
+          border-radius: 12px;
+          border: 1px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #334155;
+          font-family: inherit;
+          font-size: 0.78rem;
+          font-weight: 700;
+          cursor: pointer;
+          outline: none;
+          flex-shrink: 0;
+        }
+
+        .ep-cat-select.active {
           border-color: #EA580C;
+          background: #FFF7ED;
+          color: #EA580C;
         }
 
         .ep-items-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-          gap: 12px;
+          gap: 8px;
         }
 
         .ep-item-card {
           background: #FFFFFF;
-          border: 1.5px solid #E2E8F0;
-          border-radius: 16px;
-          padding: 14px 16px;
+          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 10px 12px;
           display: flex;
-          flex-direction: column;
-          gap: 12px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
           transition: border-color 0.15s, background 0.15s;
         }
 
@@ -5162,17 +5785,17 @@ export const AdminConsole = ({
           background: #F0FDF4;
         }
 
-        .ep-item-top-meta {
+        .ep-item-left {
           display: flex;
           align-items: center;
-          gap: 6px;
-          margin-bottom: 4px;
-          flex-wrap: wrap;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
         }
 
         .ep-veg-dot {
-          width: 10px;
-          height: 10px;
+          width: 9px;
+          height: 9px;
           border-radius: 50%;
           flex-shrink: 0;
         }
@@ -5185,83 +5808,59 @@ export const AdminConsole = ({
           background: #DC2626;
         }
 
-        .ep-code-badge {
-          font-size: 0.72rem;
-          font-weight: 800;
-          color: #475569;
-          background: #F1F5F9;
-          padding: 2px 7px;
-          border-radius: 6px;
-        }
-
-        .ep-cat-tag {
-          font-size: 0.72rem;
-          font-weight: 700;
-          color: #EA580C;
-          background: #FFF7ED;
-          padding: 2px 8px;
-          border-radius: 50px;
+        .ep-item-text {
+          min-width: 0;
+          flex: 1;
         }
 
         .ep-item-name {
-          font-size: 1rem;
-          font-weight: 800;
+          font-size: 0.9rem;
+          font-weight: 700;
           color: #0F172A;
-          margin: 0 0 2px;
+          margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
-        .ep-current-price-hint {
-          font-size: 0.76rem;
+        .ep-item-sub {
+          display: block;
+          font-size: 0.7rem;
           color: #64748B;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .ep-price-editor-controls {
           display: flex;
           align-items: center;
-          gap: 8px;
-        }
-
-        .ep-step-btn {
-          height: 38px;
-          padding: 0 10px;
-          border-radius: 10px;
-          border: 1px solid #E2E8F0;
-          background: #F8FAFC;
-          color: #334155;
-          font-weight: 800;
-          font-size: 0.78rem;
-          cursor: pointer;
+          gap: 6px;
           flex-shrink: 0;
         }
 
-        .ep-step-btn:hover {
-          background: #FFF7ED;
-          border-color: #FDBA74;
-          color: #EA580C;
-        }
-
         .ep-input-wrap {
-          flex: 1;
-          min-width: 0;
+          width: 82px;
           display: flex;
           align-items: center;
-          background: #FFFFFF;
+          background: #F8FAFC;
           border: 1.5px solid #CBD5E1;
           border-radius: 10px;
-          padding: 0 10px;
-          height: 38px;
+          padding: 0 8px;
+          height: 36px;
         }
 
         .ep-input-wrap:focus-within {
           border-color: #EA580C;
-          box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
+          background: #FFFFFF;
+          box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.12);
         }
 
         .ep-rupee-symbol {
-          font-weight: 800;
+          font-weight: 700;
           color: #64748B;
-          margin-right: 4px;
-          font-size: 0.9rem;
+          margin-right: 3px;
+          font-size: 0.82rem;
         }
 
         .ep-price-input {
@@ -5269,25 +5868,27 @@ export const AdminConsole = ({
           outline: none;
           width: 100%;
           min-width: 0;
-          font-size: 0.95rem;
-          font-weight: 800;
+          font-size: 0.9rem;
+          font-weight: 700;
           color: #0F172A;
           background: transparent;
+          font-variant-numeric: tabular-nums;
         }
 
         .ep-save-btn {
-          height: 38px;
-          padding: 0 14px;
+          height: 36px;
+          min-width: 56px;
+          padding: 0 12px;
           border-radius: 10px;
           border: none;
-          background: #E2E8F0;
-          color: #64748B;
-          font-weight: 800;
-          font-size: 0.8rem;
+          background: #F1F5F9;
+          color: #94A3B8;
+          font-weight: 700;
+          font-size: 0.78rem;
           cursor: not-allowed;
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          justify-content: center;
           flex-shrink: 0;
           transition: all 0.15s;
         }
@@ -5296,7 +5897,7 @@ export const AdminConsole = ({
           background: #EA580C;
           color: #FFFFFF;
           cursor: pointer;
-          box-shadow: 0 3px 10px rgba(234, 88, 12, 0.25);
+          box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
         }
 
         .ep-save-btn.done {

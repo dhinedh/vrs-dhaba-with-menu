@@ -72,6 +72,8 @@ export const OffersEngine = ({ offers = INITIAL_OFFERS, onSaveOffer, onDeleteOff
     discountType: 'flat', // flat, percentage, happy_hours, first_order, combo, festival
     discountValue: 50,
     minBillAmount: 200,
+    offerPrice: '',
+    originalPrice: '',
     validUntil: '',
     notes: ''
   });
@@ -83,6 +85,8 @@ export const OffersEngine = ({ offers = INITIAL_OFFERS, onSaveOffer, onDeleteOff
       return;
     }
 
+    const parsedOfferPrice = parseFloat(formData.offerPrice) || 0;
+    const parsedOrigPrice = parseFloat(formData.originalPrice) || 0;
     const newOffer = {
       id: "OFF-" + Date.now(),
       code: formData.code.toUpperCase().replace(/\s+/g, ''),
@@ -90,6 +94,10 @@ export const OffersEngine = ({ offers = INITIAL_OFFERS, onSaveOffer, onDeleteOff
       discountType: formData.discountType,
       discountValue: parseFloat(formData.discountValue) || 0,
       minBillAmount: parseFloat(formData.minBillAmount) || 0,
+      ...(parsedOfferPrice > 0 ? {
+        offerPrice: parsedOfferPrice,
+        originalPrice: parsedOrigPrice > parsedOfferPrice ? parsedOrigPrice : Math.round(parsedOfferPrice * 1.2)
+      } : {}),
       validUntil: formData.validUntil || '2026-12-31',
       isActive: true,
       notes: formData.notes
@@ -103,6 +111,8 @@ export const OffersEngine = ({ offers = INITIAL_OFFERS, onSaveOffer, onDeleteOff
       discountType: 'flat',
       discountValue: 50,
       minBillAmount: 200,
+      offerPrice: '',
+      originalPrice: '',
       validUntil: '',
       notes: ''
     });
@@ -251,6 +261,27 @@ export const OffersEngine = ({ offers = INITIAL_OFFERS, onSaveOffer, onDeleteOff
                       placeholder="e.g. 300" 
                       value={formData.minBillAmount} 
                       onChange={e => setFormData({...formData, minBillAmount: e.target.value})} 
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row-2">
+                  <div className="form-group">
+                    <label>Offer Price (₹, optional)</label>
+                    <input 
+                      type="number" 
+                      placeholder="e.g. 249 (for direct order)" 
+                      value={formData.offerPrice} 
+                      onChange={e => setFormData({...formData, offerPrice: e.target.value})} 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Original Price (₹, optional)</label>
+                    <input 
+                      type="number" 
+                      placeholder="e.g. 310" 
+                      value={formData.originalPrice} 
+                      onChange={e => setFormData({...formData, originalPrice: e.target.value})} 
                     />
                   </div>
                 </div>

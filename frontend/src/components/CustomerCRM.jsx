@@ -214,82 +214,81 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
       {/* Header Bar */}
       <div className="crm-header-card">
         <div className="crm-title-group">
-          <div>
-            <h2>👥 Customer CRM</h2>
-            <p>Manage customer profiles, visit history, loyalty, and targeted re-engagement</p>
+          <div className="crm-heading">
+            <div className="crm-title-row">
+              <h3>Customers</h3>
+              <span className="crm-count-pill">{customerListWithStats.length}</span>
+            </div>
           </div>
           <div className="crm-top-actions">
             <button className="btn-export" onClick={exportCSV} title="Export customer data to CSV">
-              <Download size={16} /> Export CSV
+              <Download size={14} /> CSV
             </button>
             <button className="btn-add-cust" onClick={() => handleOpenAdd()}>
-              <Plus size={16} /> Add Customer
+              <Plus size={14} /> Add
             </button>
           </div>
         </div>
 
-        {/* Stats Row */}
+        {/* 2x2 KPI Grid (clickable quick filters) */}
         <div className="crm-stats-grid">
-          <div className="crm-stat-item">
-            <div className="stat-icon purple"><Users size={20} /></div>
-            <div>
-              <span className="stat-label">Total Customers</span>
-              <h3 className="stat-value">{customerListWithStats.length}</h3>
+          <button type="button" className={`crm-stat-item ${filterTag === 'ALL' ? 'kpi-selected' : ''}`} onClick={() => setFilterTag('ALL')}>
+            <div className="stat-icon purple"><Users size={16} /></div>
+            <div className="stat-meta">
+              <span className="stat-label">Total</span>
+              <strong className="stat-value">{customerListWithStats.length}</strong>
             </div>
-          </div>
-          <div className="crm-stat-item">
-            <div className="stat-icon gold"><Award size={20} /></div>
-            <div>
-              <span className="stat-label">VIP Spenders</span>
-              <h3 className="stat-value">{customerListWithStats.filter(c => c.totalSpend >= 3000).length}</h3>
+          </button>
+          <button type="button" className={`crm-stat-item ${filterTag === 'VIP' ? 'kpi-selected' : ''}`} onClick={() => setFilterTag(filterTag === 'VIP' ? 'ALL' : 'VIP')}>
+            <div className="stat-icon gold"><Award size={16} /></div>
+            <div className="stat-meta">
+              <span className="stat-label">VIP</span>
+              <strong className="stat-value">{customerListWithStats.filter(c => c.totalSpend >= 3000).length}</strong>
             </div>
-          </div>
-          <div className="crm-stat-item">
-            <div className="stat-icon green"><TrendingUp size={20} /></div>
-            <div>
-              <span className="stat-label">Avg Customer Spend</span>
-              <h3 className="stat-value">
+          </button>
+          <div className="crm-stat-item static-kpi">
+            <div className="stat-icon green"><TrendingUp size={16} /></div>
+            <div className="stat-meta">
+              <span className="stat-label">Avg Spend</span>
+              <strong className="stat-value">
                 ₹{customerListWithStats.length ? Math.round(customerListWithStats.reduce((a,b)=>a+b.totalSpend,0) / customerListWithStats.length) : 0}
-              </h3>
+              </strong>
             </div>
           </div>
-          <div className="crm-stat-item">
-            <div className="stat-icon orange"><Clock size={20} /></div>
-            <div>
-              <span className="stat-label">Inactive (&gt;30 days)</span>
-              <h3 className="stat-value">{customerListWithStats.filter(c => {
+          <button type="button" className={`crm-stat-item ${filterTag === 'INACTIVE' ? 'kpi-selected' : ''}`} onClick={() => setFilterTag(filterTag === 'INACTIVE' ? 'ALL' : 'INACTIVE')}>
+            <div className="stat-icon orange"><Clock size={16} /></div>
+            <div className="stat-meta">
+              <span className="stat-label">Inactive</span>
+              <strong className="stat-value">{customerListWithStats.filter(c => {
                 const diff = (new Date() - new Date(c.lastVisit)) / (1000*60*60*24);
                 return diff >= 30;
-              }).length}</h3>
+              }).length}</strong>
             </div>
-          </div>
+          </button>
         </div>
 
-        {/* Search and Filters */}
+        {/* Single-line Search and Filter */}
         <div className="crm-filter-bar">
-          <div className="search-box">
-            <Search size={18} />
+          <div className="crm-search-box">
+            <Search size={15} color="#94A3B8" />
             <input 
               type="text" 
-              placeholder="Search by Customer Name or Mobile Number..." 
+              placeholder="Search name / phone" 
               value={searchTerm} 
               onChange={e => setSearchTerm(e.target.value)} 
             />
           </div>
-          <div className="filter-pills">
-            <button className={filterTag === 'ALL' ? 'active' : ''} onClick={() => setFilterTag('ALL')}>
-              All Customers ({customerListWithStats.length})
-            </button>
-            <button className={filterTag === 'VIP' ? 'active' : ''} onClick={() => setFilterTag('VIP')}>
-              ⭐ VIP Spenders
-            </button>
-            <button className={filterTag === 'INACTIVE' ? 'active' : ''} onClick={() => setFilterTag('INACTIVE')}>
-              ⏰ Inactive (&gt;30 Days)
-            </button>
-            <button className={filterTag === 'BIRTHDAY' ? 'active' : ''} onClick={() => setFilterTag('BIRTHDAY')}>
-              🎂 Birthday This Month
-            </button>
-          </div>
+          <select
+            className="crm-filter-select"
+            value={filterTag}
+            onChange={e => setFilterTag(e.target.value)}
+            aria-label="Filter customers"
+          >
+            <option value="ALL">All ({customerListWithStats.length})</option>
+            <option value="VIP">VIP</option>
+            <option value="INACTIVE">Inactive</option>
+            <option value="BIRTHDAY">Birthdays</option>
+          </select>
         </div>
       </div>
 
@@ -309,9 +308,13 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
                 </div>
                 <div className="cust-header-info">
                   <h4>{cust.name}</h4>
-                  <div className="cust-phone">
-                    <Phone size={13} /> {cust.mobile}
-                  </div>
+                  <a
+                    href={`tel:${cust.mobile}`}
+                    className="cust-phone"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <Phone size={12} /> {cust.mobile}
+                  </a>
                 </div>
                 <span className={`tier-badge ${cust.tier.toLowerCase().replace(' ', '-')}`}>
                   {cust.tier}
@@ -540,105 +543,116 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
       </AnimatePresence>
 
       <style>{`
-        .crm-container { display: flex; flex-direction: column; gap: 20px; font-family: inherit; }
-        .crm-header-card { background: white; border-radius: 20px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #F0F0F0; }
-        .crm-title-group { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-        .crm-title-group h2 { font-size: 1.6rem; color: #111; margin-bottom: 4px; }
-        .crm-title-group p { color: #666; font-size: 0.9rem; }
-        .crm-top-actions { display: flex; gap: 10px; }
+        .crm-container { display: flex; flex-direction: column; gap: 12px; font-family: inherit; max-width: 100%; overflow-x: hidden; }
+        .crm-container h2, .crm-container h3, .crm-container h4 { font-family: inherit; }
+        .crm-header-card { background: white; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #EEF2F6; display: flex; flex-direction: column; gap: 12px; }
+        .crm-title-group { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .crm-heading { min-width: 0; flex: 1; }
+        .crm-title-row { display: flex; align-items: center; gap: 8px; }
+        .crm-title-row h3 { font-size: 1.05rem; font-weight: 800; color: #0F172A; margin: 0; }
+        .crm-count-pill { background: #F1F5F9; color: #475569; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+        .crm-heading p { color: #64748B; font-size: 0.76rem; margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .crm-top-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-        .btn-export { background: #F5F5F5; border: 1px solid #DDD; color: #333; padding: 10px 16px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-        .btn-add-cust { background: #E8621A; color: white; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .btn-export { background: #F8FAFC; border: 1px solid #E2E8F0; color: #334155; padding: 7px 11px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+        .btn-add-cust { background: #E8621A; color: white; border: none; padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 
-        .crm-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
-        .crm-stat-item { background: #F9FAFB; border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 14px; border: 1px solid #EEF0F2; }
-        .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .crm-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        @media (min-width: 768px) { .crm-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .crm-stat-item { background: #F8FAFC; border-radius: 12px; padding: 9px 10px; display: flex; align-items: center; gap: 9px; border: 1.5px solid #E2E8F0; min-width: 0; text-align: left; font-family: inherit; cursor: pointer; width: 100%; transition: border-color 0.15s, background 0.15s; }
+        .crm-stat-item.static-kpi { cursor: default; }
+        .crm-stat-item.kpi-selected { border-color: #E8621A; background: #FFFBF7; }
+        .stat-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .stat-icon.purple { background: #F3E8FF; color: #9333EA; }
         .stat-icon.gold { background: #FEF3C7; color: #D97706; }
         .stat-icon.green { background: #DCFCE7; color: #16A34A; }
         .stat-icon.orange { background: #FFEDD5; color: #EA580C; }
-        .stat-label { font-size: 0.75rem; color: #666; font-weight: 600; text-transform: uppercase; }
-        .stat-value { font-size: 1.4rem; font-weight: 800; color: #111; margin-top: 2px; }
+        .stat-meta { min-width: 0; display: flex; flex-direction: column; }
+        .stat-label { font-size: 0.66rem; color: #64748B; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+        .stat-value { font-size: 1.12rem; font-weight: 800; color: #0F172A; line-height: 1.15; font-variant-numeric: tabular-nums; }
 
-        .crm-filter-bar { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; }
-        .search-box { display: flex; align-items: center; gap: 10px; background: #F5F5F5; padding: 10px 16px; border-radius: 12px; flex: 1; min-width: 280px; }
-        .search-box input { border: none; background: transparent; width: 100%; outline: none; font-size: 0.95rem; }
-        .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-        .filter-pills button { background: #F5F5F5; border: none; padding: 8px 16px; border-radius: 50px; font-weight: 600; font-size: 0.85rem; color: #555; cursor: pointer; }
-        .filter-pills button.active { background: #1A1208; color: white; }
+        .crm-filter-bar { display: flex; align-items: center; gap: 8px; }
+        .crm-search-box { display: flex; align-items: center; gap: 7px; background: #F8FAFC; border: 1.5px solid #E2E8F0; padding: 7px 11px; border-radius: 10px; flex: 1; min-width: 0; }
+        .crm-search-box input { border: none; background: transparent; width: 100%; min-width: 0; outline: none; font-size: 0.82rem; color: #0F172A; font-weight: 600; }
+        .crm-filter-select { height: 35px; max-width: 106px; border-radius: 10px; border: 1.5px solid #E2E8F0; background: #FFFFFF; padding: 0 8px; font-size: 0.76rem; font-weight: 700; color: #1E293B; outline: none; flex-shrink: 0; cursor: pointer; }
 
-        .customer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-        .empty-crm { grid-column: 1 / -1; background: white; padding: 60px; text-align: center; border-radius: 20px; color: #888; }
+        .customer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+        @media (max-width: 480px) { .customer-grid { grid-template-columns: 1fr; } }
+        .empty-crm { grid-column: 1 / -1; background: white; padding: 36px 20px; text-align: center; border-radius: 16px; color: #64748B; border: 1px solid #EEF2F6; }
 
-        .cust-card { background: white; border-radius: 16px; padding: 18px; border: 1px solid #F0F0F0; box-shadow: 0 2px 10px rgba(0,0,0,0.03); cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 12px; }
-        .cust-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.08); border-color: #E8621A; }
-        .cust-card-header { display: flex; align-items: center; gap: 12px; }
-        .avatar-circle { width: 42px; height: 42px; border-radius: 50%; background: #FFE8DC; color: #E8621A; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-        .cust-header-info { flex: 1; }
-        .cust-header-info h4 { font-size: 1.05rem; font-weight: 700; color: #222; }
-        .cust-phone { font-size: 0.8rem; color: #666; display: flex; align-items: center; gap: 4px; }
+        .cust-card { background: white; border-radius: 14px; padding: 14px; border: 1px solid #EEF2F6; box-shadow: 0 2px 8px rgba(0,0,0,0.03); cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 10px; }
+        .cust-card:hover { border-color: #E8621A; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+        .cust-card-header { display: flex; align-items: center; gap: 10px; }
+        .avatar-circle { width: 38px; height: 38px; border-radius: 50%; background: #FFF2EA; color: #E8621A; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .cust-header-info { flex: 1; min-width: 0; }
+        .cust-header-info h4 { font-size: 0.94rem; font-weight: 800; color: #0F172A; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cust-phone { font-size: 0.76rem; color: #64748B; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; text-decoration: none; }
+        .cust-phone:hover { color: #E8621A; }
 
-        .tier-badge { font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 50px; text-transform: uppercase; }
+        .tier-badge { font-size: 0.66rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; flex-shrink: 0; }
         .tier-badge.vip-gold { background: #FEF3C7; color: #B45309; }
-        .tier-badge.silver { background: #F3F4F6; color: #4B5563; }
+        .tier-badge.silver { background: #F1F5F9; color: #475569; }
         .tier-badge.bronze { background: #FFF7ED; color: #C2410C; }
 
-        .cust-card-stats { display: flex; justify-content: space-between; background: #F9FAFB; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; }
-        .c-stat { display: flex; flex-direction: column; }
-        .c-stat span { color: #888; font-size: 0.7rem; }
-        .c-stat strong { font-size: 0.95rem; color: #111; }
+        .cust-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #F8FAFC; padding: 8px 10px; border-radius: 10px; font-size: 0.76rem; }
+        .c-stat { display: flex; flex-direction: column; min-width: 0; }
+        .c-stat span { color: #64748B; font-size: 0.66rem; font-weight: 600; }
+        .c-stat strong { font-size: 0.86rem; color: #0F172A; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .cust-favourites-chips { font-size: 0.75rem; color: #444; background: #FFF5F0; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+        .cust-favourites-chips { font-size: 0.72rem; color: #475569; background: #FFF7F2; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
 
-        .cust-card-actions { display: flex; gap: 8px; margin-top: 4px; }
-        .btn-wa { flex: 1; background: #25D366; color: white; border: none; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-        .btn-edit-sm { background: #F0F0F0; border: none; padding: 8px 12px; border-radius: 8px; color: #555; font-weight: 600; font-size: 0.8rem; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+        .cust-card-actions { display: flex; gap: 8px; }
+        .btn-wa { flex: 1; background: #25D366; color: white; border: none; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+        .btn-edit-sm { background: #F1F5F9; border: none; padding: 8px 12px; border-radius: 9px; color: #334155; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; gap: 4px; cursor: pointer; }
 
-        .crm-modal-bg { position: fixed; top:0; bottom:0; left:0; right:0; background: rgba(0,0,0,0.6); z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .crm-detail-modal { background: white; width: 100%; max-width: 900px; max-height: 90vh; border-radius: 24px; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-        .modal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #EEE; padding-bottom: 16px; }
-        .top-cust-info { display: flex; align-items: center; gap: 16px; }
-        .big-avatar { width: 56px; height: 56px; border-radius: 50%; background: #E8621A; color: white; font-weight: 800; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; }
-        .close-btn { background: #F0F0F0; border: none; padding: 8px; border-radius: 50%; cursor: pointer; }
+        .crm-modal-bg { position: fixed; top:0; bottom:0; left:0; right:0; background: rgba(15,23,42,0.55); z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 14px; }
+        .crm-detail-modal { background: white; width: 100%; max-width: 820px; max-height: 90vh; border-radius: 18px; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+        .modal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #EEF2F6; padding-bottom: 12px; }
+        .top-cust-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .big-avatar { width: 46px; height: 46px; border-radius: 50%; background: #E8621A; color: white; font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .close-btn { background: #F1F5F9; border: none; padding: 7px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-        .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         @media (max-width: 768px) { .modal-body-grid { grid-template-columns: 1fr; } }
-        .detail-col { display: flex; flex-direction: column; gap: 16px; }
-        .info-card { background: #F9FAFB; padding: 18px; border-radius: 16px; border: 1px solid #EEE; display: flex; flex-direction: column; gap: 10px; }
-        .info-card h4 { font-size: 0.95rem; color: #111; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #EAEAEA; padding-bottom: 8px; }
-        .info-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: #555; }
+        .detail-col { display: flex; flex-direction: column; gap: 12px; }
+        .info-card { background: #F8FAFC; padding: 14px; border-radius: 14px; border: 1px solid #EEF2F6; display: flex; flex-direction: column; gap: 8px; }
+        .info-card h4 { font-size: 0.9rem; color: #0F172A; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin: 0; }
+        .info-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; color: #475569; }
         .orange-text { color: #E8621A; }
 
-        .fav-list { display: flex; flex-direction: column; gap: 8px; }
-        .fav-item-row { display: flex; justify-content: space-between; font-size: 0.85rem; background: white; padding: 8px 12px; border-radius: 8px; border: 1px solid #EFEFEF; }
-        .qty-tag { background: #FFE8DC; color: #E8621A; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .fav-list { display: flex; flex-direction: column; gap: 6px; }
+        .fav-item-row { display: flex; justify-content: space-between; font-size: 0.82rem; background: white; padding: 7px 10px; border-radius: 8px; border: 1px solid #EEF2F6; }
+        .qty-tag { background: #FFF2EA; color: #E8621A; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
 
-        .wa-quick-actions { background: #F0FDF4; border: 1px solid #DCFCE7; padding: 16px; border-radius: 16px; }
-        .wa-quick-actions h4 { color: #166534; font-size: 0.9rem; margin-bottom: 10px; }
+        .wa-quick-actions { background: #F0FDF4; border: 1px solid #DCFCE7; padding: 14px; border-radius: 14px; }
+        .wa-quick-actions h4 { color: #166534; font-size: 0.86rem; margin: 0 0 8px; }
         .wa-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .wa-btn-grid button { background: white; border: 1px solid #BBF7D0; color: #15803D; padding: 10px; border-radius: 10px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+        .wa-btn-grid button { background: white; border: 1px solid #BBF7D0; color: #15803D; padding: 9px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
         .wa-btn-grid button:hover { background: #25D366; color: white; }
 
-        .history-card { max-height: 400px; overflow-y: auto; }
-        .timeline-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
-        .timeline-item { display: flex; gap: 12px; background: white; padding: 12px; border-radius: 12px; border: 1px solid #EAEAEA; }
-        .timeline-badge { background: #E8621A; color: white; font-weight: 800; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; height: max-content; }
-        .timeline-content { flex: 1; }
-        .t-top { display: flex; justify-content: space-between; font-size: 0.85rem; }
-        .t-amount { font-weight: 800; color: #2e7d32; }
-        .t-date { font-size: 0.7rem; color: #888; margin-bottom: 4px; }
-        .t-items { font-size: 0.75rem; color: #555; }
+        .history-card { max-height: 360px; overflow-y: auto; }
+        .timeline-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+        .timeline-item { display: flex; gap: 10px; background: white; padding: 10px; border-radius: 10px; border: 1px solid #EEF2F6; }
+        .timeline-badge { background: #E8621A; color: white; font-weight: 800; font-size: 0.72rem; padding: 3px 7px; border-radius: 6px; height: max-content; }
+        .timeline-content { flex: 1; min-width: 0; }
+        .t-top { display: flex; justify-content: space-between; font-size: 0.82rem; }
+        .t-amount { font-weight: 800; color: #16A34A; }
+        .t-date { font-size: 0.68rem; color: #64748B; margin-bottom: 3px; }
+        .t-items { font-size: 0.74rem; color: #475569; }
 
-        .crm-form-modal { background: white; width: 100%; max-width: 500px; border-radius: 20px; padding: 24px; }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .crm-form { display: flex; flex-direction: column; gap: 14px; }
-        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .crm-form label { font-size: 0.8rem; font-weight: 700; color: #444; display: block; margin-bottom: 4px; }
-        .crm-form input, .crm-form textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #DDD; outline: none; font-family: inherit; font-size: 0.9rem; }
-        .crm-form textarea { height: 70px; }
-        .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-        .btn-cancel { background: #F0F0F0; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-        .btn-save { background: #E8621A; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+        .crm-form-modal { background: white; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; border-radius: 18px; padding: 18px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .modal-header h3 { font-size: 1rem; font-weight: 800; margin: 0; color: #0F172A; }
+        .modal-header button { background: #F1F5F9; border: none; padding: 6px; border-radius: 50%; cursor: pointer; display: flex; }
+        .crm-form { display: flex; flex-direction: column; gap: 12px; }
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 480px) { .form-row-2 { grid-template-columns: 1fr; } }
+        .crm-form label { font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 4px; }
+        .crm-form input, .crm-form textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 9px; border: 1.5px solid #E2E8F0; outline: none; font-family: inherit; font-size: 0.86rem; }
+        .crm-form textarea { height: 68px; resize: vertical; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+        .btn-cancel { background: #F1F5F9; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; color: #475569; cursor: pointer; }
+        .btn-save { background: #E8621A; color: white; border: none; padding: 9px 18px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
       `}</style>
     </div>
   );

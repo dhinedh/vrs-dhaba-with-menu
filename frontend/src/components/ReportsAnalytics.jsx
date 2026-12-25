@@ -189,100 +189,113 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
     document.body.removeChild(link);
   };
 
+  const formatRupee = (n) => (n < 0 ? `-₹${Math.abs(n).toLocaleString('en-IN')}` : `₹${Number(n || 0).toLocaleString('en-IN')}`);
+
   return (
     <div className="reports-suite-container">
-      {/* Top Header Card */}
+      {/* Compact Header & Controls */}
       <div className="reports-header-card">
         <div className="r-header-title">
-          <div>
-            <h2>📊 Admin Reports & Financial Analytics</h2>
-            <p>Complete sales breakdown, item rankings, payment splits, waiter performance & profit summary</p>
-          </div>
-          <div className="r-top-actions">
-            <div className="date-filter-group">
-              <button className={dateFilter === 'ALL' ? 'active' : ''} onClick={() => setDateFilter('ALL')}>All Time</button>
-              <button className={dateFilter === 'TODAY' ? 'active' : ''} onClick={() => setDateFilter('TODAY')}>Today</button>
-              <button className={dateFilter === 'YESTERDAY' ? 'active' : ''} onClick={() => setDateFilter('YESTERDAY')}>Yesterday</button>
-              <button className={dateFilter === 'THIS_MONTH' ? 'active' : ''} onClick={() => setDateFilter('THIS_MONTH')}>This Month</button>
-            </div>
-            <button className="btn-export-csv" onClick={exportCurrentReportCSV}>
-              <Download size={16} /> Export CSV
-            </button>
-          </div>
+          <h2>Sales Report</h2>
+          <button type="button" className="btn-export-csv" onClick={exportCurrentReportCSV}>
+            <Download size={14} /> Export CSV
+          </button>
         </div>
 
-        {/* Overview KPI Cards */}
+        <div className="date-filter-group">
+          <button type="button" className={dateFilter === 'ALL' ? 'active' : ''} onClick={() => setDateFilter('ALL')}>All Time</button>
+          <button type="button" className={dateFilter === 'TODAY' ? 'active' : ''} onClick={() => setDateFilter('TODAY')}>Today</button>
+          <button type="button" className={dateFilter === 'YESTERDAY' ? 'active' : ''} onClick={() => setDateFilter('YESTERDAY')}>Yesterday</button>
+          <button type="button" className={dateFilter === 'THIS_MONTH' ? 'active' : ''} onClick={() => setDateFilter('THIS_MONTH')}>Month</button>
+        </div>
+
+        {/* Overview KPI Cards (2x2 on mobile) */}
         <div className="kpi-grid">
           <div className="kpi-card green">
-            <div className="kpi-icon"><TrendingUp size={22} /></div>
-            <div>
-              <span>Total Net Revenue</span>
-              <h3>₹{totalRevenue}</h3>
-              <small>{totalOrdersCount} Total Orders</small>
+            <div className="kpi-top-line">
+              <span>Revenue</span>
+              <span className="kpi-icon"><TrendingUp size={15} /></span>
             </div>
+            <h3>{formatRupee(totalRevenue)}</h3>
+            <small>{totalOrdersCount} {totalOrdersCount === 1 ? 'order' : 'orders'}</small>
           </div>
 
           <div className="kpi-card blue">
-            <div className="kpi-icon"><ShoppingBag size={22} /></div>
-            <div>
-              <span>Dine-in vs Takeaway</span>
-              <h3>₹{dineInOrders.reduce((a,b)=>a+(b.netTotal||b.total||0),0)}</h3>
-              <small>Takeaway: ₹{takeawayOrders.reduce((a,b)=>a+(b.netTotal||b.total||0),0)}</small>
+            <div className="kpi-top-line">
+              <span>Dine-in</span>
+              <span className="kpi-icon"><ShoppingBag size={15} /></span>
             </div>
+            <h3>{formatRupee(dineInOrders.reduce((a,b)=>a+(b.netTotal||b.total||0),0))}</h3>
+            <small>Takeaway {formatRupee(takeawayOrders.reduce((a,b)=>a+(b.netTotal||b.total||0),0))}</small>
           </div>
 
           <div className="kpi-card orange">
-            <div className="kpi-icon"><Percent size={22} /></div>
-            <div>
-              <span>Discounts Given</span>
-              <h3>₹{totalDiscounts}</h3>
-              <small>Promotional & Coupons</small>
+            <div className="kpi-top-line">
+              <span>Discounts</span>
+              <span className="kpi-icon"><Percent size={15} /></span>
             </div>
+            <h3>{formatRupee(totalDiscounts)}</h3>
+            <small>Offers & coupons</small>
           </div>
 
           <div className="kpi-card purple">
-            <div className="kpi-icon"><DollarSign size={22} /></div>
-            <div>
-              <span>Net Estimated Profit</span>
-              <h3>₹{netProfit}</h3>
-              <small>Revenue (₹{totalRevenue}) - Expenses (₹{totalExpenses})</small>
+            <div className="kpi-top-line">
+              <span>Net Profit</span>
+              <span className="kpi-icon"><DollarSign size={15} /></span>
             </div>
+            <h3>{formatRupee(netProfit)}</h3>
+            <small>Exp: {formatRupee(totalExpenses)}</small>
           </div>
         </div>
-      </div>
-
-      {/* Reports Navigation Tabs */}
-      <div className="report-tabs-bar">
-        <button className={activeReportTab === 'DAILY' ? 'active' : ''} onClick={() => setActiveReportTab('DAILY')}>📅 Daily Sales</button>
-        <button className={activeReportTab === 'MONTHLY' ? 'active' : ''} onClick={() => setActiveReportTab('MONTHLY')}>📆 Monthly Sales</button>
-        <button className={activeReportTab === 'ITEM' ? 'active' : ''} onClick={() => setActiveReportTab('ITEM')}>🍛 Item-wise Sales</button>
-        <button className={activeReportTab === 'CATEGORY' ? 'active' : ''} onClick={() => setActiveReportTab('CATEGORY')}>📂 Category-wise</button>
-        <button className={activeReportTab === 'WAITER' ? 'active' : ''} onClick={() => setActiveReportTab('WAITER')}>👨‍🍳 Waiter Sales</button>
-        <button className={activeReportTab === 'PAYMENT' ? 'active' : ''} onClick={() => setActiveReportTab('PAYMENT')}>💳 Payment Split</button>
-        <button className={activeReportTab === 'CUSTOMER' ? 'active' : ''} onClick={() => setActiveReportTab('CUSTOMER')}>👤 Customer Sales</button>
-        <button className={activeReportTab === 'PROFIT' ? 'active' : ''} onClick={() => setActiveReportTab('PROFIT')}>💰 Profit & Expense Summary</button>
       </div>
 
       {/* Main Report View Content */}
       <div className="report-content-card">
+        <div className="report-card-topbar">
+          <h3>
+            {activeReportTab === 'DAILY' && 'Daily Sales'}
+            {activeReportTab === 'MONTHLY' && 'Monthly Sales'}
+            {activeReportTab === 'ITEM' && 'Item Ranking'}
+            {activeReportTab === 'CATEGORY' && 'Categories'}
+            {activeReportTab === 'WAITER' && 'Waiter Sales'}
+            {activeReportTab === 'PAYMENT' && 'Payment Split'}
+            {activeReportTab === 'CUSTOMER' && 'Customers'}
+            {activeReportTab === 'PROFIT' && 'Profit & Loss'}
+          </h3>
+          <select
+            className="report-type-select"
+            value={activeReportTab}
+            onChange={e => setActiveReportTab(e.target.value)}
+            aria-label="Select report view"
+          >
+            <option value="DAILY">Daily Sales</option>
+            <option value="MONTHLY">Monthly Sales</option>
+            <option value="ITEM">Items</option>
+            <option value="CATEGORY">Categories</option>
+            <option value="WAITER">Waiters</option>
+            <option value="PAYMENT">Payments</option>
+            <option value="CUSTOMER">Customers</option>
+            <option value="PROFIT">Profit & Loss</option>
+          </select>
+        </div>
+
         {/* 1. Daily Sales */}
         {activeReportTab === 'DAILY' && (
           <div className="report-table-view">
-            <h3>📅 Daily Sales Report</h3>
             <table className="rpt-table">
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Orders Count</th>
-                  <th>Discounts Given</th>
-                  <th>Net Sales Revenue</th>
+                  <th>Orders</th>
+                  <th>Disc.</th>
+                  <th>Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {dailySalesData.map((d, i) => (
                   <tr key={i}>
                     <td><strong>{d.date}</strong></td>
-                    <td>{d.count} orders</td>
+                    <td>{d.count}</td>
                     <td className="orange-txt">₹{d.discounts}</td>
                     <td className="green-txt"><strong>₹{d.revenue}</strong></td>
                   </tr>
@@ -295,20 +308,19 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 2. Monthly Sales */}
         {activeReportTab === 'MONTHLY' && (
           <div className="report-table-view">
-            <h3>📆 Monthly Sales Report</h3>
             <table className="rpt-table">
               <thead>
                 <tr>
-                  <th>Month & Year</th>
-                  <th>Total Orders</th>
-                  <th>Total Revenue</th>
+                  <th>Month</th>
+                  <th>Orders</th>
+                  <th>Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {monthlySalesData.map((m, i) => (
                   <tr key={i}>
                     <td><strong>{m.month}</strong></td>
-                    <td>{m.count} orders</td>
+                    <td>{m.count}</td>
                     <td className="green-txt"><strong>₹{m.revenue}</strong></td>
                   </tr>
                 ))}
@@ -320,23 +332,23 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 3. Item-wise Sales */}
         {activeReportTab === 'ITEM' && (
           <div className="report-table-view">
-            <h3>🍛 Item-wise Sales Ranking</h3>
             <table className="rpt-table">
               <thead>
                 <tr>
-                  <th>Rank & Dish Name</th>
-                  <th>Category</th>
-                  <th>Quantity Sold</th>
-                  <th>Total Revenue</th>
+                  <th>Dish</th>
+                  <th>Qty</th>
+                  <th>Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {itemWiseData.map((item, i) => (
                   <tr key={i}>
-                    <td><strong>#{i+1} {item.name}</strong></td>
-                    <td><span className="cat-chip">{item.category}</span></td>
-                    <td><strong>{item.qty} plates</strong></td>
-                    <td className="green-txt">₹{item.revenue}</td>
+                    <td>
+                      <strong>#{i+1} {item.name}</strong>
+                      <div className="rpt-sub-cat">{item.category}</div>
+                    </td>
+                    <td><strong>{item.qty}</strong></td>
+                    <td className="green-txt"><strong>₹{item.revenue}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -347,14 +359,13 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 4. Category-wise Sales */}
         {activeReportTab === 'CATEGORY' && (
           <div className="report-table-view">
-            <h3>📂 Category-wise Revenue Split</h3>
             <div className="cat-progress-list">
               {categoryWiseData.map((c, i) => {
                 const percent = totalRevenue ? Math.round((c.revenue / totalRevenue) * 100) : 0;
                 return (
                   <div key={i} className="cat-bar-item">
                     <div className="cat-bar-header">
-                      <strong>{c.category} ({c.qty} items sold)</strong>
+                      <strong>{c.category} ({c.qty})</strong>
                       <span>₹{c.revenue} ({percent}%)</span>
                     </div>
                     <div className="progress-bg">
@@ -370,21 +381,20 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 5. Waiter-wise Sales */}
         {activeReportTab === 'WAITER' && (
           <div className="report-table-view">
-            <h3>👨‍🍳 Waiter Performance Report</h3>
             <table className="rpt-table">
               <thead>
                 <tr>
-                  <th>Staff / Waiter Name</th>
-                  <th>Orders Processed</th>
-                  <th>Total Revenue Handled</th>
+                  <th>Waiter</th>
+                  <th>Orders</th>
+                  <th>Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {waiterWiseData.map((w, i) => (
                   <tr key={i}>
                     <td><strong>{w.name}</strong></td>
-                    <td>{w.count} orders</td>
-                    <td className="green-txt">₹{w.revenue}</td>
+                    <td>{w.count}</td>
+                    <td className="green-txt"><strong>₹{w.revenue}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -395,13 +405,12 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 6. Payment-wise Sales */}
         {activeReportTab === 'PAYMENT' && (
           <div className="report-table-view">
-            <h3>💳 Payment Method Split (Cash / UPI / Card)</h3>
             <div className="payment-cards-grid">
               {paymentWiseData.map(p => (
                 <div key={p.method} className="payment-kpi-card">
                   <span className="p-method">{p.method}</span>
                   <h3 className="p-amount">₹{p.amount}</h3>
-                  <small>{totalRevenue ? Math.round((p.amount / totalRevenue) * 100) : 0}% of total sales</small>
+                  <small>{totalRevenue ? Math.round((p.amount / totalRevenue) * 100) : 0}% of sales</small>
                 </div>
               ))}
             </div>
@@ -411,23 +420,23 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 7. Customer-wise Sales */}
         {activeReportTab === 'CUSTOMER' && (
           <div className="report-table-view">
-            <h3>👤 High-Value Customer Report</h3>
             <table className="rpt-table">
               <thead>
                 <tr>
-                  <th>Rank & Customer</th>
-                  <th>Mobile Number</th>
-                  <th>Total Visits / Orders</th>
-                  <th>Total Spending</th>
+                  <th>Customer</th>
+                  <th>Visits</th>
+                  <th>Spend</th>
                 </tr>
               </thead>
               <tbody>
                 {customerWiseData.map((c, i) => (
                   <tr key={i}>
-                    <td><strong>#{i+1} {c.name}</strong></td>
-                    <td>{c.mobile}</td>
-                    <td>{c.visits} visits</td>
-                    <td className="green-txt">₹{c.totalSpend}</td>
+                    <td>
+                      <strong>#{i+1} {c.name}</strong>
+                      <div className="rpt-sub-cat">{c.mobile}</div>
+                    </td>
+                    <td>{c.visits}</td>
+                    <td className="green-txt"><strong>₹{c.totalSpend}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -438,22 +447,21 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
         {/* 8. Profit & Expense Summary */}
         {activeReportTab === 'PROFIT' && (
           <div className="report-table-view">
-            <h3>💰 Profit & Expense Summary Statement</h3>
             <div className="profit-summary-box">
               <div className="p-row">
-                <span>Total Net Sales Revenue</span>
-                <strong className="green-txt">+ ₹{totalRevenue}</strong>
+                <span>Net Sales Revenue</span>
+                <strong className="green-txt">+ {formatRupee(totalRevenue)}</strong>
               </div>
               <div className="p-row">
-                <span>Total Operating Expenses</span>
-                <strong className="red-txt">- ₹{totalExpenses}</strong>
+                <span>Operating Expenses</span>
+                <strong className="red-txt">- {formatRupee(totalExpenses)}</strong>
               </div>
               <div className="p-row grand-profit">
-                <span>Net Estimated Operating Profit</span>
-                <strong className={netProfit >= 0 ? 'green-txt' : 'red-txt'}>₹{netProfit}</strong>
+                <span>Net Profit</span>
+                <strong className={netProfit >= 0 ? 'green-txt' : 'red-txt'}>{formatRupee(netProfit)}</strong>
               </div>
               <p className="profit-margin-pill">
-                Net Profit Margin: <strong>{totalRevenue ? Math.round((netProfit / totalRevenue) * 100) : 0}%</strong>
+                Margin: <strong>{totalRevenue ? Math.round((netProfit / totalRevenue) * 100) : 0}%</strong>
               </p>
             </div>
           </div>
@@ -461,61 +469,62 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
       </div>
 
       <style>{`
-        .reports-suite-container { display: flex; flex-direction: column; gap: 20px; }
-        .reports-header-card { background: white; padding: 24px; border-radius: 20px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; gap: 20px; }
-        .r-header-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 15px; }
-        .r-header-title h2 { font-size: 1.5rem; color: #111; margin-bottom: 4px; }
-        .r-header-title p { color: #666; font-size: 0.9rem; }
+        .reports-suite-container { display: flex; flex-direction: column; gap: 12px; }
+        .reports-header-card { background: white; padding: 14px; border-radius: 16px; border: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 12px; }
+        .r-header-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .r-header-title h2 { font-size: 1.15rem; font-weight: 800; color: #0F172A; margin: 0; }
 
-        .r-top-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-        .date-filter-group { display: flex; background: #F1F5F9; padding: 4px; border-radius: 12px; gap: 4px; }
-        .date-filter-group button { border: none; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; color: #475569; cursor: pointer; }
-        .date-filter-group button.active { background: white; color: #0F172A; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-        .btn-export-csv { background: #E8621A; color: white; border: none; padding: 10px 16px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .date-filter-group { display: grid; grid-template-columns: repeat(4, 1fr); background: #F1F5F9; padding: 3px; border-radius: 11px; gap: 3px; }
+        .date-filter-group button { border: none; background: transparent; padding: 7px 4px; border-radius: 8px; font-weight: 700; font-size: 0.74rem; color: #475569; cursor: pointer; white-space: nowrap; }
+        .date-filter-group button.active { background: white; color: #0F172A; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .btn-export-csv { background: #EA580C; color: white; border: none; padding: 7px 12px; border-radius: 50px; font-weight: 700; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-        .kpi-card { border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 14px; border: 1px solid transparent; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        @media (max-width: 720px) {
+          .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        }
+        .kpi-card { border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent; min-width: 0; }
         .kpi-card.green { background: #F0FDF4; border-color: #DCFCE7; color: #166534; }
         .kpi-card.blue { background: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
         .kpi-card.orange { background: #FFF7ED; border-color: #FFEDD5; color: #C2410C; }
         .kpi-card.purple { background: #F3E8FF; border-color: #E9D5FF; color: #6B21A8; }
 
-        .kpi-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.8); display: flex; align-items: center; justify-content: center; }
-        .kpi-card span { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; opacity: 0.8; }
-        .kpi-card h3 { font-size: 1.5rem; font-weight: 900; margin: 2px 0; }
-        .kpi-card small { font-size: 0.75rem; opacity: 0.8; }
+        .kpi-top-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .kpi-icon { width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,0.85); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .kpi-card span { font-size: 0.74rem; font-weight: 700; opacity: 0.85; }
+        .kpi-card h3 { font-size: 1.25rem; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.2; }
+        .kpi-card small { font-size: 0.7rem; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .report-tabs-bar { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
-        .report-tabs-bar button { flex: 0 0 auto; background: white; border: 1px solid #E2E8F0; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 0.85rem; color: #475569; cursor: pointer; }
-        .report-tabs-bar button.active { background: #1A1208; color: white; border-color: #1A1208; }
+        .report-content-card { background: white; padding: 14px; border-radius: 16px; border: 1px solid #E2E8F0; overflow-x: auto; }
+        .report-card-topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .report-card-topbar h3 { font-size: 1rem; font-weight: 800; color: #0F172A; margin: 0; }
+        .report-type-select { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; outline: none; flex-shrink: 0; }
 
-        .report-content-card { background: white; padding: 24px; border-radius: 20px; border: 1px solid #F0F0F0; min-height: 350px; }
-        .report-table-view h3 { font-size: 1.2rem; color: #1E293B; margin-bottom: 18px; }
-
-        .rpt-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
-        .rpt-table th { background: #F8FAFC; padding: 12px; border-bottom: 2px solid #E2E8F0; color: #475569; font-weight: 700; }
-        .rpt-table td { padding: 12px; border-bottom: 1px solid #F1F5F9; color: #1E293B; }
+        .rpt-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+        .rpt-table th { background: #F8FAFC; padding: 9px 8px; border-bottom: 1.5px solid #E2E8F0; color: #64748B; font-weight: 700; font-size: 0.74rem; }
+        .rpt-table td { padding: 10px 8px; border-bottom: 1px solid #F1F5F9; color: #1E293B; }
+        .rpt-sub-cat { font-size: 0.7rem; color: #64748B; }
         .green-txt { color: #16A34A; }
         .red-txt { color: #DC2626; }
         .orange-txt { color: #EA580C; }
 
         .cat-chip { background: #F1F5F9; padding: 4px 10px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; color: #475569; }
 
-        .cat-progress-list { display: flex; flex-direction: column; gap: 16px; }
-        .cat-bar-item { display: flex; flex-direction: column; gap: 6px; }
-        .cat-bar-header { display: flex; justify-content: space-between; font-size: 0.9rem; color: #334155; }
-        .progress-bg { background: #F1F5F9; height: 12px; border-radius: 50px; overflow: hidden; }
-        .progress-fill { background: #E8621A; height: 100%; border-radius: 50px; }
+        .cat-progress-list { display: flex; flex-direction: column; gap: 14px; }
+        .cat-bar-item { display: flex; flex-direction: column; gap: 5px; }
+        .cat-bar-header { display: flex; justify-content: space-between; font-size: 0.82rem; color: #334155; }
+        .progress-bg { background: #F1F5F9; height: 10px; border-radius: 50px; overflow: hidden; }
+        .progress-fill { background: #EA580C; height: 100%; border-radius: 50px; }
 
-        .payment-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-        .payment-kpi-card { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; text-align: center; }
-        .p-method { font-weight: 800; text-transform: uppercase; color: #475569; font-size: 0.85rem; }
-        .p-amount { font-size: 1.8rem; font-weight: 900; color: #0F172A; margin: 8px 0; }
+        .payment-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .payment-kpi-card { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 14px; text-align: center; }
+        .p-method { font-weight: 800; text-transform: uppercase; color: #475569; font-size: 0.78rem; }
+        .p-amount { font-size: 1.35rem; font-weight: 800; color: #0F172A; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
 
-        .profit-summary-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 20px; padding: 24px; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
-        .p-row { display: flex; justify-content: space-between; font-size: 1rem; color: #334155; }
-        .grand-profit { border-top: 2px dashed #CBD5E1; padding-top: 14px; font-size: 1.2rem; font-weight: 800; }
-        .profit-margin-pill { background: #DCFCE7; color: #166534; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; text-align: center; margin-top: 6px; }
+        .profit-summary-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 16px; max-width: 500px; display: flex; flex-direction: column; gap: 12px; }
+        .p-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: #334155; }
+        .grand-profit { border-top: 1.5px dashed #CBD5E1; padding-top: 12px; font-size: 1.05rem; font-weight: 800; }
+        .profit-margin-pill { background: #DCFCE7; color: #166534; padding: 7px 12px; border-radius: 10px; font-weight: 700; font-size: 0.82rem; text-align: center; margin: 0; }
       `}</style>
     </div>
   );

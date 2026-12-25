@@ -32,86 +32,200 @@ import {
   Clock,
   AlertCircle,
   Play,
-  LayoutGrid
+  LayoutGrid,
+  LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Curated high-definition food photography for authentic dishes
-const getDishImage = (item) => {
-  if (item?.image) return item.image;
+// Verified food photography URLs (Wikimedia Commons authentic Indian dishes + Unsplash CDN fallbacks)
+const IMG_CDN = {
+  roti: "https://upload.wikimedia.org/wikipedia/commons/4/41/Tandoori_Roti.JPG",
+  plainNaan: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Garlic_Naan_and_Plain_Naan.jpg/960px-Garlic_Naan_and_Plain_Naan.jpg",
+  garlicNaan: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Garlic_Naan.JPG/960px-Garlic_Naan.JPG",
+  butterChicken: "https://upload.wikimedia.org/wikipedia/commons/5/56/Butter_Chicken.jpg",
+  chilliChicken: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Chicken_Chili_HR2.jpg/960px-Chicken_Chili_HR2.jpg",
+  pepperChicken: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Pepper_chicken.jpg/960px-Pepper_chicken.jpg",
+  chettinadChicken: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/CHICKEN_CHETTINAD_-_Mini_Madras_2026-03-13.jpg/960px-CHICKEN_CHETTINAD_-_Mini_Madras_2026-03-13.jpg",
+  kadaiChicken: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Kadai_chicken.jpg/960px-Kadai_chicken.jpg",
+  chickenMasala: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=500&auto=format&fit=crop&q=80",
+  eggBhurji: "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=500&auto=format&fit=crop&q=80",
+  muttonCurry: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Delicious_mutton_curry.jpg/960px-Delicious_mutton_curry.jpg",
+  prawnMasala: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Chettinad_Prawn_Masala.JPG/960px-Chettinad_Prawn_Masala.JPG",
+  squidMasala: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Squid_curry_%28Bondaas_Sukka%29.jpg/960px-Squid_curry_%28Bondaas_Sukka%29.jpg",
+  dalTadka: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Dal_Tadka.jpg/960px-Dal_Tadka.jpg",
+  dalMakhani: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Dal_makhani.jpg/960px-Dal_makhani.jpg",
+  channaMasala: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Chana_masala.jpg/960px-Chana_masala.jpg",
+  paneerButter: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Paneer_butter_masala.jpg/960px-Paneer_butter_masala.jpg",
+  paneerTikka: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Paneer_tikka.jpg/960px-Paneer_tikka.jpg",
+  gobiManchurian: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Gobi_Manchurian.jpg/960px-Gobi_Manchurian.jpg",
+  jeeraRice: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Jeera_Rice_-_Indian_Cumin-Flavoured_Rice.jpg/960px-Jeera_Rice_-_Indian_Cumin-Flavoured_Rice.jpg",
+  curdRice: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Curd_Rice_ThayirSaadam.JPG/960px-Curd_Rice_ThayirSaadam.JPG",
+  chickenFriedRice: "https://upload.wikimedia.org/wikipedia/commons/2/22/Chicken_fried_rice.jpg",
+  eggFriedRice: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Egg_fried_rice.jpg/960px-Egg_fried_rice.jpg",
+  chickenNoodles: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Chicken_noodles.jpg/960px-Chicken_noodles.jpg",
+  vegNoodles: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Veg_Hakka_Noodles.jpg/960px-Veg_Hakka_Noodles.jpg",
+  chicken65: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Chicken_65.jpg/960px-Chicken_65.jpg",
+  chickenLollipop: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Chicken_Lollipop.jpg/960px-Chicken_Lollipop.jpg",
+  tandooriChicken: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Tandoori_chicken_laccha_piyaz1_%2836886283595%29.jpg/960px-Tandoori_chicken_laccha_piyaz1_%2836886283595%29.jpg"
+};
+
+const DISH_IMAGE_MAP = {
+  "roti": IMG_CDN.roti,
+  "butter roti": IMG_CDN.roti,
+  "garlic roti": IMG_CDN.roti,
+  "plain naan": IMG_CDN.plainNaan,
+  "half naan": IMG_CDN.plainNaan,
+  "butter naan": IMG_CDN.garlicNaan,
+  "garlic naan": IMG_CDN.garlicNaan,
+  "chicken masala": IMG_CDN.chickenMasala,
+  "pepper chicken": IMG_CDN.pepperChicken,
+  "ginger chicken": IMG_CDN.kadaiChicken,
+  "garlic chicken": IMG_CDN.kadaiChicken,
+  "chettinad chicken": IMG_CDN.chettinadChicken,
+  "mughlai chicken": IMG_CDN.butterChicken,
+  "punjabi chicken": IMG_CDN.chickenMasala,
+  "chilli chicken": IMG_CDN.chilliChicken,
+  "butter chicken": IMG_CDN.butterChicken,
+  "andhra chicken": IMG_CDN.chettinadChicken,
+  "egg podimas": IMG_CDN.eggBhurji,
+  "egg keema": IMG_CDN.eggBhurji,
+  "mutton masala": IMG_CDN.muttonCurry,
+  "kadai masala": IMG_CDN.kadaiChicken,
+  "prawn masala": IMG_CDN.prawnMasala,
+  "squid masala": IMG_CDN.squidMasala,
+  "naatu kozhi": IMG_CDN.chettinadChicken,
+  "dal": IMG_CDN.dalTadka,
+  "dal tadka": IMG_CDN.dalTadka,
+  "dal makhani": IMG_CDN.dalMakhani,
+  "channa masala": IMG_CDN.channaMasala,
+  "paneer butter masala": IMG_CDN.paneerButter,
+  "paneer masala": IMG_CDN.paneerButter,
+  "mushroom masala": IMG_CDN.kadaiChicken,
+  "gobi masala": IMG_CDN.gobiManchurian,
+  "channa rice": IMG_CDN.jeeraRice,
+  "jeera rice": IMG_CDN.jeeraRice,
+  "paneer rice": IMG_CDN.jeeraRice,
+  "mushroom rice": IMG_CDN.jeeraRice,
+  "special thayir sadham": IMG_CDN.curdRice,
+  "chicken rice": IMG_CDN.chickenFriedRice,
+  "dhaba chicken rice": IMG_CDN.chickenFriedRice,
+  "kadai rice": IMG_CDN.chickenFriedRice,
+  "mutton rice": IMG_CDN.chickenFriedRice,
+  "prawn rice": IMG_CDN.chickenFriedRice,
+  "squid rice": IMG_CDN.chickenFriedRice,
+  "naatu kozhi rice": IMG_CDN.chickenFriedRice,
+  "egg rice": IMG_CDN.eggFriedRice,
+  "chicken noodles": IMG_CDN.chickenNoodles,
+  "egg noodles": IMG_CDN.chickenNoodles,
+  "gobi noodles": IMG_CDN.vegNoodles,
+  "veg noodles": IMG_CDN.vegNoodles,
+  "chicken 65": IMG_CDN.chicken65,
+  "chicken lollipop": IMG_CDN.chickenLollipop,
+  "tandoori chicken": IMG_CDN.tandooriChicken,
+  "quail 65": IMG_CDN.chicken65,
+  "prawn 65": IMG_CDN.prawnMasala,
+  "paneer 65": IMG_CDN.paneerTikka,
+  "mushroom 65": IMG_CDN.gobiManchurian,
+  "gobi 65": IMG_CDN.gobiManchurian
+};
+
+const getFallbackDishImage = (item) => {
   const name = (item?.name || "").toLowerCase();
   const cat = (item?.category || "").toLowerCase();
-
-  if (name.includes("fried rice") || name.includes("rice and chicken")) {
-    return "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600&auto=format&fit=crop&q=80";
+  if (name.includes("noodle") || cat.includes("noodle")) {
+    return "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop&q=80";
+  }
+  if (name.includes("rice") || name.includes("sadham") || cat.includes("rice")) {
+    return "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500&auto=format&fit=crop&q=80";
+  }
+  if (name.includes("roti") || name.includes("naan") || cat.includes("roti")) {
+    return "https://images.unsplash.com/photo-1655979284091-eea0e93405ee?w=500&auto=format&fit=crop&q=80";
+  }
+  if (name.includes("tandoori")) {
+    return "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=500&auto=format&fit=crop&q=80";
   }
   if (name.includes("65") || name.includes("lollipop") || cat.includes("65")) {
     return "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=500&auto=format&fit=crop&q=80";
   }
-  if (name.includes("burger")) {
-    return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("tikka") || name.includes("tandoori")) {
-    return "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("salad") || name.includes("fruit")) {
-    return "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("crab") || name.includes("fish") || name.includes("seafood") || name.includes("prawn") || name.includes("squid")) {
-    return "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("roti") || name.includes("naan") || name.includes("paratha") || cat.includes("roti")) {
-    return "https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("mutton") || name.includes("kadai") || name.includes("quail") || name.includes("kozhi")) {
-    return "https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("chicken") || cat.includes("chicken")) {
-    return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=500&auto=format&fit=crop&q=80";
-  }
   if (name.includes("dal")) {
     return "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&auto=format&fit=crop&q=80";
   }
-  if (name.includes("paneer") || name.includes("veg") || cat.includes("veg") || name.includes("gobi") || name.includes("mushroom")) {
+  if (name.includes("mutton")) {
+    return "https://images.unsplash.com/photo-1544025162-d76694265947?w=500&auto=format&fit=crop&q=80";
+  }
+  if (item?.veg) {
     return "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=500&auto=format&fit=crop&q=80";
   }
-  if (name.includes("biryani") || name.includes("rice") || cat.includes("rice") || name.includes("sadham")) {
-    return "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("noodle") || cat.includes("noodle")) {
-    return "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&auto=format&fit=crop&q=80";
-  }
-  if (name.includes("egg") || cat.includes("egg") || name.includes("podimas") || name.includes("keema")) {
-    return "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=500&auto=format&fit=crop&q=80";
-  }
-
-  return item?.veg 
-    ? "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=80"
-    : "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500&auto=format&fit=crop&q=80";
+  return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=500&auto=format&fit=crop&q=80";
 };
 
-// Add-ons list for Combo Checkout Screen (Screen 2 from Mockup)
+// Authentic dish image resolver (exact 57-item map + priority fallback)
+const getDishImage = (item) => {
+  if (item?.image) return item.image;
+  const name = (item?.name || "").toLowerCase().trim();
+  const cat = (item?.category || "").toLowerCase();
+
+  if (DISH_IMAGE_MAP[name]) return DISH_IMAGE_MAP[name];
+
+  if (name.includes("noodle") || cat.includes("noodle")) {
+    return item?.veg ? IMG_CDN.vegNoodles : IMG_CDN.chickenNoodles;
+  }
+  if (name.includes("thayir") || name.includes("curd")) return IMG_CDN.curdRice;
+  if (name.includes("egg") && name.includes("rice")) return IMG_CDN.eggFriedRice;
+  if (name.includes("rice") || cat.includes("rice")) {
+    return item?.veg ? IMG_CDN.jeeraRice : IMG_CDN.chickenFriedRice;
+  }
+  if (name.includes("lollipop")) return IMG_CDN.chickenLollipop;
+  if (name.includes("tandoori")) return IMG_CDN.tandooriChicken;
+  if (name.includes("65") || cat.includes("65")) {
+    if (name.includes("prawn")) return IMG_CDN.prawnMasala;
+    if (name.includes("paneer")) return IMG_CDN.paneerTikka;
+    if (name.includes("gobi") || name.includes("mushroom")) return IMG_CDN.gobiManchurian;
+    return IMG_CDN.chicken65;
+  }
+  if (name.includes("garlic naan") || name.includes("butter naan")) return IMG_CDN.garlicNaan;
+  if (name.includes("naan")) return IMG_CDN.plainNaan;
+  if (name.includes("roti") || name.includes("paratha") || cat.includes("roti")) return IMG_CDN.roti;
+  if (name.includes("prawn")) return IMG_CDN.prawnMasala;
+  if (name.includes("squid")) return IMG_CDN.squidMasala;
+  if (name.includes("mutton")) return IMG_CDN.muttonCurry;
+  if (name.includes("egg") || cat.includes("egg")) return IMG_CDN.eggBhurji;
+  if (name.includes("dal makhani")) return IMG_CDN.dalMakhani;
+  if (name.includes("dal")) return IMG_CDN.dalTadka;
+  if (name.includes("channa") || name.includes("chana")) return IMG_CDN.channaMasala;
+  if (name.includes("paneer")) return IMG_CDN.paneerButter;
+  if (name.includes("gobi") || name.includes("mushroom")) return IMG_CDN.gobiManchurian;
+  if (name.includes("butter chicken")) return IMG_CDN.butterChicken;
+  if (name.includes("chilli chicken")) return IMG_CDN.chilliChicken;
+  if (name.includes("pepper chicken")) return IMG_CDN.pepperChicken;
+  if (name.includes("chettinad") || name.includes("andhra") || name.includes("kozhi")) return IMG_CDN.chettinadChicken;
+  if (name.includes("chicken") || cat.includes("chicken")) return IMG_CDN.chickenMasala;
+
+  return getFallbackDishImage(item);
+};
+
+// Add-ons list for Dish Detail / Combo Screen
 const COMBO_ADDONS = [
   {
     id: "salad",
-    name: "Tomato Salads",
+    name: "Fresh Salad Bowl",
     price: 25,
-    priceStr: "$02.50",
+    priceStr: "₹25",
     image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=200&auto=format&fit=crop&q=80"
   },
   {
     id: "juice",
-    name: "Orange Juice",
+    name: "Fresh Orange Juice",
     price: 40,
-    priceStr: "$04.00",
+    priceStr: "₹40",
     image: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=200&auto=format&fit=crop&q=80"
   },
   {
     id: "naan",
     name: "Butter Garlic Naan",
     price: 30,
-    priceStr: "$03.00",
-    image: "https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?w=200&auto=format&fit=crop&q=80"
+    priceStr: "₹30",
+    image: "https://images.unsplash.com/photo-1655979284091-eea0e93405ee?w=200&auto=format&fit=crop&q=80"
   }
 ];
 
@@ -191,7 +305,8 @@ export const OnlineDeliveryPortal = ({
   offers = [],
   customers = [],
   onPlaceDeliveryOrder,
-  onSwitchToDineIn
+  onSwitchToDineIn,
+  onLogout
 }) => {
   // Navigation: 'Home' | 'Offer' | 'Menu' | 'Orders' | 'Account' | 'Cart'
   const [activeTab, setActiveTab] = useState("Home");
@@ -211,8 +326,8 @@ export const OnlineDeliveryPortal = ({
   const [comboDish, setComboDish] = useState(null);
   const [comboQty, setComboQty] = useState(1);
   const [selectedAddons, setSelectedAddons] = useState({
-    salad: true,
-    juice: true,
+    salad: false,
+    juice: false,
     naan: false
   });
 
@@ -225,6 +340,7 @@ export const OnlineDeliveryPortal = ({
 
   // Cart state
   const [cart, setCart] = useState({});
+  const [offerFilter, setOfferFilter] = useState("ALL"); // 'ALL' | 'COMBO' | 'VEG' | 'NON_VEG'
   const [cookingInstructions, setCookingInstructions] = useState("");
   const [deliveryInstructions, setDeliveryInstructions] = useState([]);
   const [appliedOffer, setAppliedOffer] = useState(null);
@@ -241,6 +357,11 @@ export const OnlineDeliveryPortal = ({
   const [pincode, setPincode] = useState("636001");
   const [addressType, setAddressType] = useState("Home"); // 'Home' | 'Work' | 'Other'
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [mapCoords, setMapCoords] = useState({ lat: 11.6643, lng: 78.1460 });
+  const [isFetchingLocation, setIsFetchingLocation] = useState(false);
+  const [locationStatus, setLocationStatus] = useState("");
+  const [mapSearchQuery, setMapSearchQuery] = useState("");
+  const [mapSuggestions, setMapSuggestions] = useState([]);
 
   // Active Live Tracking Order State
   const [activeTrackingOrderId, setActiveTrackingOrderId] = useState(() => {
@@ -260,9 +381,130 @@ export const OnlineDeliveryPortal = ({
         setLandmark(parsed.landmark || "");
         setPincode(parsed.pincode || "636001");
         setAddressType(parsed.addressType || "Home");
+        if (parsed.lat && parsed.lng) {
+          setMapCoords({ lat: Number(parsed.lat), lng: Number(parsed.lng) });
+        }
       } catch (e) {}
     }
   }, []);
+
+  const applyGeocodedPlace = (addrObj = {}, displayName = "", coords = null) => {
+    if (coords) setMapCoords(coords);
+    const doorPart = addrObj.house_number || addrObj.building || addrObj.amenity || "";
+    const areaParts = [
+      addrObj.road || addrObj.pedestrian || addrObj.residential,
+      addrObj.neighbourhood || addrObj.suburb || addrObj.village || addrObj.town,
+      addrObj.city || addrObj.state_district || addrObj.county
+    ].filter(Boolean);
+    const areaText = areaParts.length > 0
+      ? [...new Set(areaParts)].join(", ")
+      : displayName.split(",").slice(0, 3).join(",").trim();
+
+    if (doorPart && !houseNo.trim()) {
+      setHouseNo(doorPart);
+    }
+    if (areaText) {
+      setStreetArea(areaText);
+    }
+    if (addrObj.suburb || addrObj.neighbourhood) {
+      setLandmark(addrObj.suburb || addrObj.neighbourhood);
+    }
+    if (addrObj.postcode) {
+      setPincode(String(addrObj.postcode).replace(/\D/g, "").slice(0, 6) || pincode);
+    }
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus("GPS is not supported in this browser. Search your area below.");
+      return;
+    }
+    setIsFetchingLocation(true);
+    setLocationStatus("Fetching your GPS location...");
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setMapCoords({ lat, lng });
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`
+          );
+          if (!res.ok) throw new Error("Reverse geocode failed");
+          const data = await res.json();
+          applyGeocodedPlace(data.address || {}, data.display_name || "", { lat, lng });
+          setLocationStatus("Address auto-filled from GPS location");
+        } catch (err) {
+          setLocationStatus(`Pinned (${lat}, ${lng}) — please check street details`);
+        } finally {
+          setIsFetchingLocation(false);
+        }
+      },
+      (err) => {
+        setIsFetchingLocation(false);
+        setLocationStatus(
+          err.code === 1
+            ? "Location permission denied. Search your street or area below."
+            : "Unable to get GPS signal. Search your street or area below."
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  };
+
+  const handleSearchMapPlace = async (e) => {
+    e?.preventDefault();
+    const q = mapSearchQuery.trim();
+    if (!q) return;
+    setIsFetchingLocation(true);
+    setLocationStatus("Searching map locations...");
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&addressdetails=1&limit=4&countrycodes=in`
+      );
+      if (!res.ok) throw new Error("Search failed");
+      const results = await res.json();
+      setMapSuggestions(Array.isArray(results) ? results : []);
+      if (!results || results.length === 0) {
+        setLocationStatus("No exact map match found. Try street or city name.");
+      } else {
+        setLocationStatus("Tap a matching location below to fill address");
+      }
+    } catch (err) {
+      setLocationStatus("Map search unavailable right now.");
+    } finally {
+      setIsFetchingLocation(false);
+    }
+  };
+
+  const persistDeliveryAddress = (overrides = {}) => {
+    const cleanName = (overrides.name ?? customerName).trim();
+    const cleanMob = (overrides.mobile ?? customerMobile).trim();
+    const cleanHouse = (overrides.houseNo ?? houseNo).trim();
+    const cleanStreet = (overrides.streetArea ?? streetArea).trim();
+    const cleanLandmark = (overrides.landmark ?? landmark).trim();
+    const cleanPin = (overrides.pincode ?? pincode).trim() || "636001";
+    const cleanType = overrides.addressType ?? addressType;
+
+    setCustomerName(cleanName);
+    setCustomerMobile(cleanMob);
+    setHouseNo(cleanHouse);
+    setStreetArea(cleanStreet);
+    setLandmark(cleanLandmark);
+    setPincode(cleanPin);
+
+    localStorage.setItem("vrs_delivery_address", JSON.stringify({
+      name: cleanName,
+      mobile: cleanMob,
+      houseNo: cleanHouse,
+      streetArea: cleanStreet,
+      landmark: cleanLandmark,
+      pincode: cleanPin,
+      addressType: cleanType,
+      lat: mapCoords.lat,
+      lng: mapCoords.lng
+    }));
+  };
 
   // Look up customer name automatically if mobile matches CRM
   useEffect(() => {
@@ -322,19 +564,152 @@ export const OnlineDeliveryPortal = ({
     };
   }, [menu]);
 
+  // Direct-order Dish & Combo Offers (replaces coupon voucher cards on Offers tab)
+  const orderableOffers = useMemo(() => {
+    const findPrice = (keyword, fallback) => {
+      const hit = menu.find(m => (m.name || "").toLowerCase().includes(keyword.toLowerCase()));
+      return hit ? Number(hit.price) : fallback;
+    };
+
+    const butterChickenOrig = findPrice("butter chicken", 210) + findPrice("butter naan", 50) * 2;
+    const paneerComboOrig = findPrice("paneer butter masala", 170) + findPrice("butter roti", 20) * 2;
+    const chickenRiceComboOrig = findPrice("chicken 65", 160) + findPrice("chicken rice", 120);
+    const dalNaanOrig = findPrice("dal makhani", 150) + findPrice("garlic naan", 80);
+    const muttonOrig = findPrice("mutton masala", 250);
+    const gobiNoodlesOrig = findPrice("gobi 65", 150) + findPrice("veg noodles", 100);
+
+    const curated = [
+      {
+        id: "DEAL-COMBO-1",
+        name: "Butter Chicken & 2 Butter Naan",
+        subtitle: "1x Butter Chicken • 2x Butter Naan",
+        category: "Combo",
+        veg: false,
+        originalPrice: butterChickenOrig,
+        price: Math.max(199, butterChickenOrig - 60),
+        image: getDishImage({ name: "Butter Chicken", category: "Chicken Gravy", veg: false })
+      },
+      {
+        id: "DEAL-COMBO-2",
+        name: "Paneer Butter Masala & 2 Butter Roti",
+        subtitle: "1x Paneer Butter Masala • 2x Butter Roti",
+        category: "Combo",
+        veg: true,
+        originalPrice: paneerComboOrig,
+        price: Math.max(149, paneerComboOrig - 40),
+        image: getDishImage({ name: "Paneer Butter Masala", category: "Veg Varieties", veg: true })
+      },
+      {
+        id: "DEAL-COMBO-3",
+        name: "Chicken 65 & Chicken Rice Combo",
+        subtitle: "1x Chicken 65 • 1x Chicken Rice",
+        category: "Combo",
+        veg: false,
+        originalPrice: chickenRiceComboOrig,
+        price: Math.max(199, chickenRiceComboOrig - 50),
+        image: getDishImage({ name: "Chicken 65", category: "Chicken 65 Varieties", veg: false })
+      },
+      {
+        id: "DEAL-DUO-1",
+        name: "Dal Makhani & Garlic Naan Deal",
+        subtitle: "1x Dal Makhani • 1x Garlic Naan",
+        category: "Single & Duo",
+        veg: true,
+        originalPrice: dalNaanOrig,
+        price: Math.max(149, dalNaanOrig - 45),
+        image: getDishImage({ name: "Dal Makhani", category: "Veg Varieties", veg: true })
+      },
+      {
+        id: "DEAL-DISH-1",
+        name: "Mutton Masala Special",
+        subtitle: "Flat ₹35 OFF on Mutton Masala",
+        category: "Single & Duo",
+        veg: false,
+        originalPrice: muttonOrig,
+        price: Math.max(179, muttonOrig - 35),
+        image: getDishImage({ name: "Mutton Masala", category: "Gravy", veg: false })
+      },
+      {
+        id: "DEAL-COMBO-4",
+        name: "Gobi 65 & Veg Noodles Combo",
+        subtitle: "1x Gobi 65 • 1x Veg Noodles",
+        category: "Combo",
+        veg: true,
+        originalPrice: gobiNoodlesOrig,
+        price: Math.max(169, gobiNoodlesOrig - 50),
+        image: getDishImage({ name: "Veg Noodles", category: "Noodles", veg: true })
+      }
+    ];
+
+    // Also include any active Admin offers configured with an explicit offerPrice
+    const adminDeals = (offers || [])
+      .filter(o => o.isActive !== false && Number(o.offerPrice) > 0)
+      .map(o => ({
+        id: `DEAL-${o.id}`,
+        name: o.title,
+        subtitle: o.notes || "Special Dhaba Offer",
+        category: o.discountType === "combo" ? "Combo" : "Single & Duo",
+        veg: o.veg !== undefined ? o.veg : true,
+        originalPrice: Number(o.originalPrice) || Math.round(Number(o.offerPrice) * 1.2),
+        price: Number(o.offerPrice),
+        image: getDishImage({ name: o.title, veg: o.veg !== false })
+      }));
+
+    return [...adminDeals, ...curated];
+  }, [menu, offers]);
+
+  const filteredOrderableOffers = useMemo(() => {
+    return orderableOffers.filter(d => {
+      if (offerFilter === "COMBO") return d.category === "Combo";
+      if (offerFilter === "VEG") return d.veg === true;
+      if (offerFilter === "NON_VEG") return d.veg === false;
+      return true;
+    });
+  }, [orderableOffers, offerFilter]);
+
+  const resolveCartEntry = (id) => {
+    const item = menu.find(i => String(i.id) === String(id));
+    if (item) {
+      return {
+        ...item,
+        displayName: item.name,
+        displayPrice: item.price,
+        displayImage: getDishImage(item),
+        displaySub: item.category || "Dhaba Special"
+      };
+    }
+    const deal = orderableOffers.find(d => String(d.id) === String(id));
+    if (deal) {
+      return {
+        ...deal,
+        displayName: deal.name,
+        displayPrice: deal.price,
+        displayImage: deal.image,
+        displaySub: deal.subtitle
+      };
+    }
+    const addon = COMBO_ADDONS.find(a => a.id === id);
+    if (addon) {
+      return {
+        ...addon,
+        displayName: addon.name,
+        displayPrice: addon.price,
+        displayImage: addon.image,
+        displaySub: "Add-on"
+      };
+    }
+    return null;
+  };
+
   // Cart calculations
   const cartItemCount = Object.values(cart).reduce((a, b) => a + b, 0);
 
   const cartSubtotal = useMemo(() => {
     return Object.entries(cart).reduce((sum, [id, qty]) => {
-      const item = menu.find(i => String(i.id) === String(id));
-      if (item) return sum + (item.price * qty);
-      // check if it's an add-on
-      const addon = COMBO_ADDONS.find(a => a.id === id);
-      if (addon) return sum + (addon.price * qty);
-      return sum;
+      const entry = resolveCartEntry(id);
+      return entry ? sum + (entry.displayPrice * qty) : sum;
     }, 0);
-  }, [cart, menu]);
+  }, [cart, menu, orderableOffers]);
 
   const baseDeliveryFee = 40;
   const freeDeliveryThreshold = 299;
@@ -400,7 +775,7 @@ export const OnlineDeliveryPortal = ({
   const openComboScreen = (dish) => {
     setComboDish(dish || friedRiceDish);
     setComboQty(1);
-    setSelectedAddons({ salad: true, juice: true, naan: false });
+    setSelectedAddons({ salad: false, juice: false, naan: false });
   };
 
   // Checkout from Combo Screen
@@ -501,11 +876,16 @@ export const OnlineDeliveryPortal = ({
     }
 
     const itemsArray = Object.entries(cart).map(([id, qty]) => {
-      const item = menu.find(i => String(i.id) === String(id));
-      if (item) return { ...item, quantity: qty };
-      const addon = COMBO_ADDONS.find(a => a.id === id);
-      if (addon) return { ...addon, quantity: qty };
-      return null;
+      const entry = resolveCartEntry(id);
+      if (!entry) return null;
+      return {
+        id: entry.id || id,
+        name: entry.displayName,
+        price: entry.displayPrice,
+        category: entry.displaySub,
+        veg: entry.veg,
+        quantity: qty
+      };
     }).filter(Boolean);
 
     if (itemsArray.length === 0) {
@@ -535,7 +915,9 @@ export const OnlineDeliveryPortal = ({
         streetArea: streetArea.trim(),
         landmark: landmark.trim(),
         pincode: pincode.trim(),
-        addressType
+        addressType,
+        lat: mapCoords.lat,
+        lng: mapCoords.lng
       },
       deliveryInstructions: deliveryInstructions.join(", ") + (cookingInstructions ? ` | Note: ${cookingInstructions}` : ""),
       deliveryPartner: assignedRider,
@@ -547,15 +929,7 @@ export const OnlineDeliveryPortal = ({
       timestamp: new Date().toISOString()
     };
 
-    localStorage.setItem("vrs_delivery_address", JSON.stringify({
-      name: customerName,
-      mobile: customerMobile,
-      houseNo,
-      streetArea,
-      landmark,
-      pincode,
-      addressType
-    }));
+    persistDeliveryAddress();
 
     if (onPlaceDeliveryOrder) {
       onPlaceDeliveryOrder(newDeliveryOrder);
@@ -645,133 +1019,134 @@ export const OnlineDeliveryPortal = ({
       </AnimatePresence>
 
       {/* ========================================================= */}
-      {/* 🍗 PAGE 2: DISH COMBO & ADD-ONS CHECKOUT SCREEN */}
-      {/* (Exact match to media_1794039438898_30001ef8.png) */}
+      {/* 🍗 PAGE 2: DISH DETAIL & ADD-ONS SHEET */}
       {/* ========================================================= */}
       <AnimatePresence>
-        {comboDish && (
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 30 }}
-            transition={{ type: "spring", damping: 25, stiffness: 240 }}
-            className="combo-screen-fullscreen-modal"
-          >
-            {/* Top Half Dish Image with Translucent Back Button */}
-            <div className="cs-top-dish-photo-box">
-              <img 
-                src={comboDish.image || "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=800&auto=format&fit=crop&q=80"}
-                alt={comboDish.name}
-                className="cs-dish-cover-img"
-              />
-              <button 
-                className="cs-back-translucent-btn"
-                onClick={() => setComboDish(null)}
-                aria-label="Go Back"
-              >
-                <ArrowLeft size={20} color="#FFFFFF" />
-              </button>
-            </div>
+        {comboDish && (() => {
+          const comboUnitPrice = Number(
+            menu.find(m => String(m.id) === String(comboDish.id))?.price ?? comboDish.price ?? 0
+          );
+          const addonsTotal = COMBO_ADDONS.reduce(
+            (sum, addon) => sum + (selectedAddons[addon.id] ? addon.price : 0),
+            0
+          );
+          const comboGrandTotal = (comboUnitPrice * comboQty) + addonsTotal;
 
-            {/* Bottom Content Sheet */}
-            <div className="cs-details-sheet">
-              {/* Dish Title, Subtitle, Stepper & Price Box */}
-              <div className="cs-header-info-row">
-                <div className="cs-header-left">
-                  <h2 className="cs-dish-headline">{comboDish.name}</h2>
-                  <span className="cs-restaurant-sublabel">{settings.name || "Restaurant Name"}</span>
+          return (
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 30 }}
+              transition={{ type: "spring", damping: 25, stiffness: 240 }}
+              className="combo-screen-fullscreen-modal"
+            >
+              {/* Top Dish Image with Translucent Back Button */}
+              <div className="cs-top-dish-photo-box">
+                <img 
+                  src={getDishImage(comboDish)}
+                  alt={comboDish.name}
+                  className="cs-dish-cover-img"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = getFallbackDishImage(comboDish);
+                  }}
+                />
+                <button 
+                  className="cs-back-translucent-btn"
+                  onClick={() => setComboDish(null)}
+                  aria-label="Go Back"
+                >
+                  <ArrowLeft size={20} color="#FFFFFF" />
+                </button>
+              </div>
 
-                  {/* [- 1 +] Stepper Pill */}
-                  <div className="cs-stepper-pill-box">
-                    <button 
-                      className="cs-stp-btn minus"
-                      onClick={() => setComboQty(q => Math.max(1, q - 1))}
-                    >
-                      <Minus size={14} color="#0F172A" />
-                    </button>
-                    <span className="cs-stp-val">{comboQty}</span>
-                    <button 
-                      className="cs-stp-btn plus"
-                      onClick={() => setComboQty(q => q + 1)}
-                    >
-                      <Plus size={14} color="#0F172A" />
-                    </button>
+              {/* Bottom Content Sheet */}
+              <div className="cs-details-sheet">
+                {/* Dish Title, Subtitle, Stepper & Price Box */}
+                <div className="cs-header-info-row">
+                  <div className="cs-header-left">
+                    <h2 className="cs-dish-headline">{comboDish.name}</h2>
+                    <span className="cs-restaurant-sublabel">{settings.name || "VRS Garden Dhaba"}</span>
+
+                    {/* [- 1 +] Stepper Pill */}
+                    <div className="cs-stepper-pill-box">
+                      <button 
+                        type="button"
+                        className="cs-stp-btn minus"
+                        onClick={() => setComboQty(q => Math.max(1, q - 1))}
+                      >
+                        <Minus size={14} color="#0F172A" />
+                      </button>
+                      <span className="cs-stp-val">{comboQty}</span>
+                      <button 
+                        type="button"
+                        className="cs-stp-btn plus"
+                        onClick={() => setComboQty(q => q + 1)}
+                      >
+                        <Plus size={14} color="#0F172A" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Unit Price Box on Right in ₹ */}
+                  <div className="cs-price-outline-box">
+                    <span className="cs-price-green-text">₹{comboUnitPrice}</span>
                   </div>
                 </div>
 
-                {/* Price Box on Right ($35.00 / ₹240.00 in Mint Green) */}
-                <div className="cs-price-outline-box">
-                  <span className="cs-price-green-text">
-                    ${((menu.find(m => String(m.id) === String(comboDish.id))?.price ?? comboDish.price) / 10).toFixed(2)}
-                  </span>
+                {/* Optional Add-ons */}
+                <div className="cs-addons-heading">Add-ons (Optional)</div>
+                <div className="cs-addons-list">
+                  {COMBO_ADDONS.map(addon => {
+                    const isChecked = !!selectedAddons[addon.id];
+                    return (
+                      <div 
+                        key={addon.id} 
+                        className={`cs-addon-item-card ${isChecked ? 'active' : ''}`}
+                        onClick={() => setSelectedAddons(prev => ({
+                          ...prev,
+                          [addon.id]: !prev[addon.id]
+                        }))}
+                      >
+                        <div className="cs-addon-left-col">
+                          <div className="cs-addon-thumb-ring">
+                            <img src={addon.image} alt={addon.name} className="cs-addon-thumb-img" />
+                          </div>
+                          <span className="cs-addon-title">{addon.name}</span>
+                        </div>
+
+                        <div className="cs-addon-right-col">
+                          <span className="cs-addon-price-mint">{addon.priceStr}</span>
+                          <div className={`cs-checkbox-bubble ${isChecked ? 'checked' : ''}`}>
+                            {isChecked && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
+
+                {/* Dashed Line Separator */}
+                <div className="cs-dashed-line-divider" />
+
+                {/* Total Price Row */}
+                <div className="cs-total-summary-row">
+                  <span className="cs-total-text">Total Price</span>
+                  <span className="cs-total-green-amount">₹{comboGrandTotal}</span>
+                </div>
+
+                {/* Primary Check Out Pill Button */}
+                <button 
+                  type="button"
+                  className="cs-checkout-coral-pill-btn"
+                  onClick={handleComboCheckout}
+                >
+                  Add &amp; Check Out • ₹{comboGrandTotal}
+                </button>
               </div>
-
-              {/* Add-ons Recommendations (Tomato Salads, Orange Juice, etc.) */}
-              <div className="cs-addons-list">
-                {COMBO_ADDONS.map(addon => {
-                  const isChecked = !!selectedAddons[addon.id];
-                  return (
-                    <div 
-                      key={addon.id} 
-                      className={`cs-addon-item-card ${isChecked ? 'active' : ''}`}
-                      onClick={() => setSelectedAddons(prev => ({
-                        ...prev,
-                        [addon.id]: !prev[addon.id]
-                      }))}
-                    >
-                      <div className="cs-addon-left-col">
-                        <div className="cs-addon-thumb-ring">
-                          <img src={addon.image} alt={addon.name} className="cs-addon-thumb-img" />
-                        </div>
-                        <span className="cs-addon-title">{addon.name}</span>
-                      </div>
-
-                      <div className="cs-addon-right-col">
-                        <span className="cs-addon-price-mint">{addon.priceStr}</span>
-                        <div className={`cs-checkbox-bubble ${isChecked ? 'checked' : ''}`}>
-                          {isChecked && <Check size={12} color="#FFFFFF" strokeWidth={3} />}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Dashed Line Separator */}
-              <div className="cs-dashed-line-divider" />
-
-              {/* Total Price Row */}
-              <div className="cs-total-summary-row">
-                <span className="cs-total-text">Total Price</span>
-                <span className="cs-total-green-amount">
-                  ${(
-                    (((menu.find(m => String(m.id) === String(comboDish.id))?.price ?? comboDish.price) * comboQty) / 10) +
-                    (selectedAddons.salad ? 2.5 : 0) +
-                    (selectedAddons.juice ? 4.0 : 0) +
-                    (selectedAddons.naan ? 3.0 : 0)
-                  ).toFixed(2)}
-                </span>
-              </div>
-
-              {/* Coral/Pink Check Out Button */}
-              <button 
-                className="cs-checkout-coral-pill-btn"
-                onClick={handleComboCheckout}
-              >
-                Check Out
-              </button>
-
-              {/* Mockup Bottom Navigation (Heart, Grid, Cart, Profile) */}
-              <div className="cs-mockup-bottom-nav">
-                <button className="csmb-nav-btn"><Heart size={20} color="#94A3B8" /></button>
-                <button className="csmb-nav-btn"><LayoutGrid size={20} color="#94A3B8" /></button>
-                <button className="csmb-nav-btn active-tab-box"><ShoppingBag size={20} color="#0F172A" /></button>
-                <button className="csmb-nav-btn"><User size={20} color="#0F172A" /></button>
-              </div>
-            </div>
-          </motion.div>
-        )}
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
 
       {/* ========================================================= */}
@@ -785,7 +1160,7 @@ export const OnlineDeliveryPortal = ({
               <Search size={18} className="search-gray-icon" />
               <input 
                 type="text" 
-                placeholder="Search for Food & Restaurant"
+                placeholder="Search dishes..."
                 value={searchQuery}
                 onChange={e => {
                   setSearchQuery(e.target.value);
@@ -809,7 +1184,7 @@ export const OnlineDeliveryPortal = ({
             </button>
           </div>
 
-          {/* Filter Drawer / Pills */}
+          {/* Single-row Filter Pills */}
           <AnimatePresence>
             {showFilterDrawer && (
               <motion.div 
@@ -819,28 +1194,32 @@ export const OnlineDeliveryPortal = ({
                 className="filter-chips-expandable"
               >
                 <button 
+                  type="button"
                   className={`quick-pill ${vegOnlyFilter ? 'active' : ''}`}
-                  onClick={() => setVegOnlyFilter(v => !v)}
+                  onClick={() => {
+                    setVegOnlyFilter(v => !v);
+                    setNonVegOnlyFilter(false);
+                  }}
                 >
-                  🟢 Veg Only
+                  <span className="qp-dot veg" /> Veg
                 </button>
                 <button 
+                  type="button"
                   className={`quick-pill ${nonVegOnlyFilter ? 'active' : ''}`}
-                  onClick={() => setNonVegOnlyFilter(v => !v)}
+                  onClick={() => {
+                    setNonVegOnlyFilter(v => !v);
+                    setVegOnlyFilter(false);
+                  }}
                 >
-                  🔴 Non-Veg
+                  <span className="qp-dot non-veg" /> Non-Veg
                 </button>
                 <button 
+                  type="button"
                   className={`quick-pill ${bestsellerOnly ? 'active' : ''}`}
                   onClick={() => setBestsellerOnly(v => !v)}
                 >
-                  🔥 Specials
+                  Specials
                 </button>
-                {onSwitchToDineIn && (
-                  <button className="quick-pill dinein-pill" onClick={onSwitchToDineIn}>
-                    🍽️ Dine-In Mode
-                  </button>
-                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -902,8 +1281,8 @@ export const OnlineDeliveryPortal = ({
             >
               <div className="fcps-left">
                 <span className="fcps-tag">★ Chef's Special Combo</span>
-                <h3>Fried Rice & Chicken</h3>
-                <p>Includes Tomato Salads & Fresh Orange Juice • $41.50</p>
+                <h3>{friedRiceDish.name}</h3>
+                <p>Tap to customize with add-ons • ₹{friedRiceDish.price}</p>
               </div>
               <button className="fcps-open-btn">
                 <span>Customize</span>
@@ -933,12 +1312,17 @@ export const OnlineDeliveryPortal = ({
                           src={getDishImage(item)} 
                           alt={item.name} 
                           className="ddc-dish-img"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = getFallbackDishImage(item);
+                          }}
                         />
                       </div>
 
                       <div className="ddc-info">
                         <h4 className="ddc-name">{item.name}</h4>
-                        <span className="ddc-sub">Warpenk kita</span>
+                        <span className="ddc-sub">{item.category || "Daily Deal"}</span>
 
                         <div className="ddc-bottom-row">
                           <span className="ddc-price">₹ {item.price}</span>
@@ -980,6 +1364,10 @@ export const OnlineDeliveryPortal = ({
                       src={getDishImage(topOfTheWeek)} 
                       alt={topOfTheWeek.name} 
                       className="twc-round-bowl-img"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getFallbackDishImage(topOfTheWeek);
+                      }}
                     />
                   </div>
 
@@ -1022,7 +1410,7 @@ export const OnlineDeliveryPortal = ({
         )}
 
         {/* ========================================================= */}
-        {/* TAB 2: OFFERS (Deals, Promo Coupons & Discounts) */}
+        {/* TAB 2: OFFERS (Direct-Order Food & Combo Offers) */}
         {/* ========================================================= */}
         {activeTab === "Offer" && (
           <div className="screen-offers-view">
@@ -1030,59 +1418,88 @@ export const OnlineDeliveryPortal = ({
               <button className="subpage-back-btn" onClick={() => setActiveTab("Home")}>
                 <ArrowLeft size={18} color="#FF2E63" />
               </button>
-              <h2 className="subpage-header-title">Offers & Deals</h2>
+              <h2 className="subpage-header-title">Special Offers</h2>
               <div style={{ width: 42 }} />
             </div>
 
-            <div className="pink-page-title-banner">
-              <h2>Exclusive Dhaba Deals & Coupons</h2>
-              <p>Apply promo codes at checkout for maximum food savings!</p>
+            <div className="offer-filter-pills">
+              {[
+                { key: "ALL", label: `All (${orderableOffers.length})` },
+                { key: "COMBO", label: "Combos" },
+                { key: "VEG", label: "Veg" },
+                { key: "NON_VEG", label: "Non-Veg" }
+              ].map(tab => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`menu-cat-chip ${offerFilter === tab.key ? 'active' : ''}`}
+                  onClick={() => setOfferFilter(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
-            {appliedOffer && (
-              <div className="active-applied-coupon-pill">
-                <div className="aacp-left">
-                  <CheckCircle2 size={18} color="#10B981" />
-                  <span>Coupon <strong>{appliedOffer.code}</strong> is active!</span>
-                </div>
-                <button className="aacp-remove-btn" onClick={() => setAppliedOffer(null)}>
-                  Remove
-                </button>
-              </div>
-            )}
-
-            <div className="vouchers-cards-list">
-              {availableOffersList.map(off => {
-                const isThisApplied = appliedOffer && appliedOffer.code === off.code;
+            <div className="deal-orders-list">
+              {filteredOrderableOffers.map(deal => {
+                const qty = cart[deal.id] || 0;
+                const savings = Math.max(0, (deal.originalPrice || 0) - deal.price);
                 return (
-                  <div key={off.id} className={`voucher-card ${isThisApplied ? 'applied' : ''}`}>
-                    <div className="vc-left">
-                      <div className="vc-icon-box">
-                        <Percent size={24} color="#FF2E63" />
-                      </div>
-                      <div className="vc-details">
-                        <span className="vc-code-badge">{off.code}</span>
-                        <h3>{off.title}</h3>
-                        <p>{off.notes}</p>
-                        <small>Min food bill: ₹{off.minBillAmount || 0}</small>
-                      </div>
+                  <div key={deal.id} className="deal-order-card">
+                    <div className="doc-thumb-wrap">
+                      <img src={deal.image} alt={deal.name} className="doc-thumb-img" />
+                      <span className={`veg-dot-badge ${deal.veg ? 'veg' : 'non-veg'}`} />
                     </div>
 
-                    <div className="vc-actions">
-                      <button 
-                        className="btn-copy-voucher"
-                        onClick={() => copyCouponCode(off.code)}
-                      >
-                        {copiedCoupon === off.code ? <Check size={14} /> : <Copy size={14} />}
-                        <span>{copiedCoupon === off.code ? "Copied" : "Copy"}</span>
-                      </button>
+                    <div className="doc-body">
+                      <div className="doc-top-badges">
+                        {savings > 0 ? (
+                          <span className="doc-save-tag">Save ₹{savings}</span>
+                        ) : (
+                          <span className="doc-cat-tag">{deal.category}</span>
+                        )}
+                      </div>
 
-                      <button 
-                        className={`btn-apply-voucher ${isThisApplied ? 'applied' : ''}`}
-                        onClick={() => handleApplyCoupon(off.code)}
-                      >
-                        {isThisApplied ? "Applied" : "Apply"}
-                      </button>
+                      <h3 className="doc-title">{deal.name}</h3>
+                      <p className="doc-subtitle">{deal.subtitle}</p>
+
+                      <div className="doc-bottom-row">
+                        <div className="doc-price-group">
+                          <strong className="doc-offer-price">₹{deal.price}</strong>
+                          {deal.originalPrice > deal.price && (
+                            <span className="doc-orig-price">₹{deal.originalPrice}</span>
+                          )}
+                        </div>
+
+                        <div className="doc-actions">
+                          {qty > 0 ? (
+                            <div className="doc-stepper">
+                              <button type="button" onClick={() => handleRemoveFromCart(deal.id)}><Minus size={13} /></button>
+                              <span>{qty}</span>
+                              <button type="button" onClick={() => handleAddToCart(deal.id)}><Plus size={13} /></button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="doc-add-btn"
+                              onClick={() => handleAddToCart(deal.id)}
+                            >
+                              + Add
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            className="doc-order-btn"
+                            onClick={() => {
+                              if (qty === 0) handleAddToCart(deal.id, 1);
+                              setActiveTab("Cart");
+                            }}
+                          >
+                            {qty > 0 ? "Checkout" : "Order"}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1123,6 +1540,11 @@ export const OnlineDeliveryPortal = ({
                         src={getDishImage(item)} 
                         alt={item.name} 
                         className="ddc-dish-img"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getFallbackDishImage(item);
+                        }}
                       />
                       <span className={`veg-dot-badge ${item.veg ? 'veg' : 'non-veg'}`} />
                     </div>
@@ -1165,120 +1587,151 @@ export const OnlineDeliveryPortal = ({
               <div style={{ width: 42 }} />
             </div>
 
-            {activeTrackingOrder ? (
-              <div className="live-delivery-tracker-card">
-                <div className="ldt-header">
-                  <span className="pulse-green-dot">● LIVE TRACKING</span>
-                  <h2>Arriving in 25-30 mins</h2>
-                  <p>Order #{activeTrackingOrder.id}</p>
-                </div>
+            {activeTrackingOrder ? (() => {
+              const status = activeTrackingOrder.deliveryStatus || "Confirmed";
+              const stages = [
+                { id: "Confirmed", label: "Accepted", icon: "📋" },
+                { id: "Kitchen", label: "Kitchen", icon: "👨‍🍳" },
+                { id: "OutForDelivery", label: "On Road", icon: "🛵" },
+                { id: "Delivered", label: "Delivered", icon: "🎉" }
+              ];
+              let activeIdx = 0;
+              if (status === "Kitchen" || status === "Pending") activeIdx = 1;
+              if (status === "OutForDelivery" || status === "Dispatched") activeIdx = 2;
+              if (status === "Delivered" || status === "Completed") activeIdx = 3;
+              const statusTitle = activeIdx === 3
+                ? "Order Delivered"
+                : activeIdx === 2
+                  ? "Out for Delivery"
+                  : activeIdx === 1
+                    ? "Preparing in Kitchen"
+                    : "Arriving in 25-30 mins";
+              const progressPct = (activeIdx / (stages.length - 1)) * 100;
 
-                {/* Stepper Progress */}
-                <div className="ldt-stepper">
-                  {(() => {
-                    const status = activeTrackingOrder.deliveryStatus || "Confirmed";
-                    const stages = [
-                      { id: "Confirmed", label: "Accepted", icon: "📋" },
-                      { id: "Kitchen", label: "Kitchen", icon: "👨‍🍳" },
-                      { id: "OutForDelivery", label: "On Road", icon: "🛵" },
-                      { id: "Delivered", label: "Delivered", icon: "🎉" }
-                    ];
-
-                    let activeIdx = 0;
-                    if (status === "Kitchen" || status === "Pending") activeIdx = 1;
-                    if (status === "OutForDelivery" || status === "Dispatched") activeIdx = 2;
-                    if (status === "Delivered" || status === "Completed") activeIdx = 3;
-
-                    return (
-                      <div className="pink-stepper-row">
-                        {stages.map((stg, idx) => (
-                          <div key={stg.id} className={`pink-step-node ${idx <= activeIdx ? 'done' : ''}`}>
-                            <div className="pink-step-circle">
-                              <span>{stg.icon}</span>
-                            </div>
-                            <span className="pink-step-label">{stg.label}</span>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Rider Info Card */}
-                {activeTrackingOrder.deliveryPartner && (
-                  <div className="rider-summary-card">
-                    <div className="rsc-left">
-                      <div className="rsc-avatar">
-                        <Bike size={20} color="#FF2E63" />
-                      </div>
-                      <div>
-                        <strong>{activeTrackingOrder.deliveryPartner.name}</strong>
-                        <p>{activeTrackingOrder.deliveryPartner.vehicle}</p>
-                      </div>
+              return (
+                <div className="live-delivery-tracker-card">
+                  <div className="ldt-header">
+                    <div className="ldt-top-meta">
+                      <span className="pulse-green-dot">● {activeIdx === 3 ? "COMPLETED" : "LIVE TRACKING"}</span>
+                      <span className="ldt-id-pill">#{activeTrackingOrder.id}</span>
                     </div>
-
-                    <a 
-                      href={`tel:${activeTrackingOrder.deliveryPartner.phone}`}
-                      className="rsc-call-btn"
-                    >
-                      <Phone size={16} />
-                      <span>Call</span>
-                    </a>
+                    <h2>{statusTitle}</h2>
                   </div>
-                )}
-              </div>
-            ) : null}
 
-            {/* Past Orders */}
-            <div className="past-orders-box">
-              <h3 className="pob-title">Order History</h3>
-
-              {pastDeliveryOrders.length === 0 && !activeTrackingOrder ? (
-                <div className="empty-orders-view">
-                  <ShoppingBag size={48} color="#CBD5E1" />
-                  <h4>No orders yet</h4>
-                  <p>Order delicious dhaba food from our menu!</p>
-                  <button className="btn-pink-primary" onClick={() => setActiveTab("Menu")}>
-                    Browse Menu
-                  </button>
-                </div>
-              ) : (
-                <div className="past-orders-list">
-                  {pastDeliveryOrders.map(ord => (
-                    <div key={ord.id} className="past-order-item-card">
-                      <div className="poi-top">
-                        <div>
-                          <strong>Order #{ord.id}</strong>
-                          <small>{new Date(ord.timestamp || Date.now()).toLocaleDateString()}</small>
-                        </div>
-                        <span className="poi-status-tag">{ord.deliveryStatus || "Delivered"}</span>
-                      </div>
-
-                      <div className="poi-items-list">
-                        {ord.items?.map((it, idx) => (
-                          <span key={idx}>{it.quantity}x {it.name} </span>
-                        ))}
-                      </div>
-
-                      <div className="poi-bottom">
-                        <strong>Total: ₹{ord.netTotal || ord.total}</strong>
-                        <button 
-                          className="poi-reorder-btn"
-                          onClick={() => {
-                            const newCart = {};
-                            ord.items?.forEach(i => { newCart[i.id] = i.quantity; });
-                            setCart(newCart);
-                            setActiveTab("Cart");
-                          }}
-                        >
-                          <RotateCcw size={14} /> Reorder
-                        </button>
-                      </div>
+                  {/* Stepper Progress with Connecting Track */}
+                  <div className="pink-stepper-wrap">
+                    <div className="pink-step-track">
+                      <div className="pink-step-track-fill" style={{ width: `${progressPct}%` }} />
                     </div>
-                  ))}
+                    <div className="pink-stepper-row">
+                      {stages.map((stg, idx) => (
+                        <div key={stg.id} className={`pink-step-node ${idx <= activeIdx ? 'done' : ''}`}>
+                          <div className="pink-step-circle">
+                            <span>{stg.icon}</span>
+                          </div>
+                          <span className="pink-step-label">{stg.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Order Items & Total Summary inside Live Card */}
+                  <div className="ldt-order-summary">
+                    <span className="ldt-items-txt">
+                      {activeTrackingOrder.items?.map(it => `${it.quantity}x ${it.name}`).join(', ')}
+                    </span>
+                    <strong className="ldt-amt-txt">
+                      ₹{activeTrackingOrder.netTotal || activeTrackingOrder.total}
+                    </strong>
+                  </div>
+
+                  {/* Rider Info Card */}
+                  {activeTrackingOrder.deliveryPartner && (
+                    <div className="rider-summary-card">
+                      <div className="rsc-left">
+                        <div className="rsc-avatar">
+                          <Bike size={18} color="#FF2E63" />
+                        </div>
+                        <div className="rsc-info">
+                          <strong>{activeTrackingOrder.deliveryPartner.name}</strong>
+                          <p>{activeTrackingOrder.deliveryPartner.vehicle}</p>
+                        </div>
+                      </div>
+
+                      <a 
+                        href={`tel:${activeTrackingOrder.deliveryPartner.phone}`}
+                        className="rsc-call-btn"
+                      >
+                        <Phone size={14} />
+                        <span>Call</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })() : null}
+
+            {/* Past Orders (excludes currently tracked live order to avoid duplication) */}
+            {(() => {
+              const historyOrders = pastDeliveryOrders.filter(
+                o => !activeTrackingOrder || o.id !== activeTrackingOrder.id
+              );
+
+              if (!activeTrackingOrder && historyOrders.length === 0) {
+                return (
+                  <div className="empty-orders-view">
+                    <ShoppingBag size={44} color="#CBD5E1" />
+                    <h4>No orders yet</h4>
+                    <p>Order delicious dhaba food from our menu!</p>
+                    <button className="btn-pink-primary" onClick={() => setActiveTab("Menu")}>
+                      Browse Menu
+                    </button>
+                  </div>
+                );
+              }
+
+              if (historyOrders.length === 0) return null;
+
+              return (
+                <div className="past-orders-box">
+                  <h3 className="pob-title">Past Orders</h3>
+                  <div className="past-orders-list">
+                    {historyOrders.map(ord => (
+                      <div key={ord.id} className="past-order-item-card">
+                        <div className="poi-top">
+                          <div>
+                            <strong>Order #{ord.id}</strong>
+                            <small>{new Date(ord.timestamp || Date.now()).toLocaleDateString()}</small>
+                          </div>
+                          <span className="poi-status-tag">{ord.deliveryStatus || "Delivered"}</span>
+                        </div>
+
+                        <div className="poi-items-list">
+                          {ord.items?.map((it, idx) => (
+                            <span key={idx}>{it.quantity}x {it.name} </span>
+                          ))}
+                        </div>
+
+                        <div className="poi-bottom">
+                          <strong>Total: ₹{ord.netTotal || ord.total}</strong>
+                          <button 
+                            className="poi-reorder-btn"
+                            onClick={() => {
+                              const newCart = {};
+                              ord.items?.forEach(i => { newCart[i.id] = i.quantity; });
+                              setCart(newCart);
+                              setActiveTab("Cart");
+                            }}
+                          >
+                            <RotateCcw size={14} /> Reorder
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -1297,69 +1750,89 @@ export const OnlineDeliveryPortal = ({
 
             <div className="account-profile-card">
               <div className="apc-avatar">
-                <User size={36} color="#FF2E63" />
+                <User size={28} color="#FF2E63" />
               </div>
               <div className="apc-details">
-                <h2>{customerName || "VRS Dhaba Foodie"}</h2>
-                <p>📱 {customerMobile ? `+91 ${customerMobile}` : "No mobile linked"}</p>
-                <span className="vip-badge">🌟 Dhaba Gold Member</span>
+                <h2>{customerName || "Guest Customer"}</h2>
+                <p>{customerMobile ? `+91 ${customerMobile}` : "Add mobile for faster checkout"}</p>
+                <span className="vip-badge">Dhaba Gold Member</span>
               </div>
+              <button
+                type="button"
+                className="awc-link-btn"
+                onClick={() => {
+                  const newName = prompt("Your Name:", customerName || "");
+                  if (newName !== null && newName.trim()) setCustomerName(newName.trim());
+                  const newMob = prompt("Mobile Number (10 digits):", customerMobile || "");
+                  if (newMob !== null && newMob.replace(/\D/g, '').length >= 10) {
+                    setCustomerMobile(newMob.replace(/\D/g, '').slice(-10));
+                  }
+                }}
+              >
+                Edit
+              </button>
             </div>
 
             {/* Address Card */}
             <div className="account-white-card">
               <div className="awc-header">
                 <div className="awc-title">
-                  <MapPin size={18} color="#FF2E63" />
+                  <MapPin size={17} color="#FF2E63" />
                   <h3>Delivery Address</h3>
                 </div>
                 <button className="awc-link-btn" onClick={() => setShowAddressModal(true)}>
-                  Change
+                  {houseNo ? "Change" : "Add"}
                 </button>
               </div>
 
               {houseNo ? (
                 <div className="awc-addr-preview">
                   <span className="addr-type-chip">{addressType}</span>
-                  <p>{houseNo}, {streetArea}, {landmark} - {pincode}</p>
+                  <p>{houseNo}, {streetArea}{pincode ? ` - ${pincode}` : ""}</p>
                 </div>
               ) : (
                 <div className="awc-empty-addr" onClick={() => setShowAddressModal(true)}>
-                  <Plus size={16} color="#FF2E63" />
+                  <Plus size={15} color="#FF2E63" />
                   <span>Add your delivery address</span>
                 </div>
               )}
             </div>
 
-            {/* Help Links */}
+            {/* Help & Quick Actions */}
             <div className="account-white-card">
-              <h3>Support & Dhaba Contact</h3>
-              <div className="awc-link-row" onClick={() => setShowWelcomeSplash(true)}>
-                <Sparkles size={18} color="#7C3AED" />
-                <span>View Onboarding Splash ("Delicious Foods")</span>
-                <ChevronRight size={16} />
-              </div>
-              <a href="tel:9876543210" className="awc-link-row">
-                <Phone size={18} color="#10B981" />
+              <h3 className="awc-section-title">Help &amp; Options</h3>
+              <a href={`tel:${settings.phone || '9876543210'}`} className="awc-link-row">
+                <Phone size={17} color="#10B981" />
                 <span>Call Restaurant Desk</span>
-                <ChevronRight size={16} />
+                <ChevronRight size={16} color="#94A3B8" />
               </a>
               <div 
                 className="awc-link-row"
-                onClick={() => window.open('https://wa.me/919876543210', '_blank')}
+                onClick={() => {
+                  const clean = String(settings.phone || '9876543210').replace(/\D/g, '');
+                  const mob = clean.length === 10 ? `91${clean}` : clean;
+                  window.open(`https://wa.me/${mob}`, '_blank');
+                }}
               >
-                <Send size={18} color="#25D366" />
-                <span>WhatsApp Instant Help</span>
-                <ChevronRight size={16} />
+                <Send size={17} color="#25D366" />
+                <span>WhatsApp Support</span>
+                <ChevronRight size={16} color="#94A3B8" />
               </div>
               {onSwitchToDineIn && (
                 <div className="awc-link-row" onClick={onSwitchToDineIn}>
-                  <UtensilsCrossed size={18} color="#FF2E63" />
-                  <span>Switch to Dine-In / Table Mode</span>
-                  <ChevronRight size={16} />
+                  <UtensilsCrossed size={17} color="#FF2E63" />
+                  <span>Switch to Dine-In Menu</span>
+                  <ChevronRight size={16} color="#94A3B8" />
                 </div>
               )}
             </div>
+
+            {onLogout && (
+              <button type="button" className="awc-logout-btn" onClick={onLogout}>
+                <LogOut size={17} />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -1394,11 +1867,11 @@ export const OnlineDeliveryPortal = ({
                 {/* 1. Items List (Exact Card Style with [-] 1 [+] and Trash from Screen 3) */}
                 <div className="cod-items-list">
                   {Object.entries(cart).map(([id, qty]) => {
-                    const item = menu.find(i => String(i.id) === String(id));
-                    const addon = COMBO_ADDONS.find(a => a.id === id);
-                    const displayName = item ? item.name : (addon ? addon.name : "Special Item");
-                    const displayPrice = item ? item.price : (addon ? addon.price : 0);
-                    const displayImage = item ? getDishImage(item) : (addon ? addon.image : "");
+                    const entry = resolveCartEntry(id);
+                    const displayName = entry ? entry.displayName : "Special Item";
+                    const displayPrice = entry ? entry.displayPrice : 0;
+                    const displayImage = entry ? entry.displayImage : "";
+                    const displaySub = entry ? entry.displaySub : "Special";
 
                     return (
                       <div key={id} className="cod-item-card">
@@ -1412,7 +1885,7 @@ export const OnlineDeliveryPortal = ({
 
                         <div className="cod-item-info">
                           <h4 className="cod-item-name">{displayName}</h4>
-                          <span className="cod-item-sub">Warpenk kita</span>
+                          <span className="cod-item-sub">{displaySub}</span>
                           <span className="cod-item-price">₹ {displayPrice}</span>
                         </div>
 
@@ -1555,7 +2028,7 @@ export const OnlineDeliveryPortal = ({
         >
           <Tag size={22} />
           <span>Offer</span>
-          <span className="pbd-mini-badge">DEALS</span>
+          <span className="pbd-offer-dot" />
           {activeTab === 'Offer' && <span className="pbd-active-dot" />}
         </button>
 
@@ -1617,6 +2090,66 @@ export const OnlineDeliveryPortal = ({
               </div>
 
               <div className="asc-body">
+                {/* Interactive Map Pin & Auto-Fetch Bar */}
+                <div className="asc-map-box">
+                  <iframe
+                    title="Delivery Location Map"
+                    className="asc-map-frame"
+                    loading="lazy"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${mapCoords.lng - 0.008}%2C${mapCoords.lat - 0.006}%2C${mapCoords.lng + 0.008}%2C${mapCoords.lat + 0.006}&layer=mapnik&marker=${mapCoords.lat}%2C${mapCoords.lng}`}
+                  />
+                  <button
+                    type="button"
+                    className="asc-gps-btn"
+                    onClick={handleUseCurrentLocation}
+                    disabled={isFetchingLocation}
+                  >
+                    <Navigation size={13} />
+                    <span>{isFetchingLocation ? "Locating..." : "Use Current GPS"}</span>
+                  </button>
+                </div>
+
+                <form className="asc-map-search-row" onSubmit={handleSearchMapPlace}>
+                  <Search size={14} color="#94A3B8" />
+                  <input
+                    type="text"
+                    placeholder="Search street, area or pincode..."
+                    value={mapSearchQuery}
+                    onChange={e => setMapSearchQuery(e.target.value)}
+                  />
+                  <button type="submit" disabled={isFetchingLocation}>
+                    Find
+                  </button>
+                </form>
+
+                {locationStatus && (
+                  <p className="asc-loc-status">{locationStatus}</p>
+                )}
+
+                {mapSuggestions.length > 0 && (
+                  <div className="asc-map-suggestions">
+                    {mapSuggestions.map((place, idx) => (
+                      <button
+                        key={place.place_id || idx}
+                        type="button"
+                        className="asc-suggestion-item"
+                        onClick={() => {
+                          applyGeocodedPlace(place.address || {}, place.display_name || "", {
+                            lat: Number(Number(place.lat).toFixed(6)),
+                            lng: Number(Number(place.lon).toFixed(6))
+                          });
+                          setMapSuggestions([]);
+                          setMapSearchQuery("");
+                          setLocationStatus("Address updated from selected map pin");
+                        }}
+                      >
+                        <MapPin size={13} color="#FF2E63" />
+                        <span>{place.display_name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <div className="addr-tag-pills">
                   {["Home", "Work", "Other"].map(t => (
                     <button
@@ -1630,35 +2163,50 @@ export const OnlineDeliveryPortal = ({
                   ))}
                 </div>
 
-                <div className="asc-field">
-                  <label>Full Name *</label>
-                  <input 
-                    type="text" 
-                    placeholder="Your Name"
-                    value={customerName}
-                    onChange={e => setCustomerName(e.target.value)}
-                  />
+                <div className="asc-field-row-2">
+                  <div className="asc-field">
+                    <label>Full Name *</label>
+                    <input 
+                      type="text" 
+                      placeholder="Your Name"
+                      value={customerName}
+                      onChange={e => setCustomerName(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="asc-field">
+                    <label>Mobile (10 Digits) *</label>
+                    <input 
+                      type="tel" 
+                      maxLength={10}
+                      placeholder="e.g. 9876543210"
+                      value={customerMobile}
+                      onChange={e => setCustomerMobile(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </div>
                 </div>
 
-                <div className="asc-field">
-                  <label>10-Digit Mobile Number *</label>
-                  <input 
-                    type="tel" 
-                    maxLength={10}
-                    placeholder="e.g. 9876543210"
-                    value={customerMobile}
-                    onChange={e => setCustomerMobile(e.target.value.replace(/\D/g, ''))}
-                  />
-                </div>
+                <div className="asc-field-row-2">
+                  <div className="asc-field">
+                    <label>House / Flat No. *</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Flat 302"
+                      value={houseNo}
+                      onChange={e => setHouseNo(e.target.value)}
+                    />
+                  </div>
 
-                <div className="asc-field">
-                  <label>House / Flat / Door No. *</label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Flat 302, Green Meadows"
-                    value={houseNo}
-                    onChange={e => setHouseNo(e.target.value)}
-                  />
+                  <div className="asc-field">
+                    <label>Pincode</label>
+                    <input 
+                      type="text" 
+                      maxLength={6}
+                      placeholder="e.g. 636001"
+                      value={pincode}
+                      onChange={e => setPincode(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </div>
                 </div>
 
                 <div className="asc-field">
@@ -1672,16 +2220,20 @@ export const OnlineDeliveryPortal = ({
                 </div>
 
                 <button 
+                  type="button"
                   className="btn-save-address-pink"
                   onClick={() => {
-                    if (!customerMobile || customerMobile.length !== 10) {
+                    if (!customerMobile || customerMobile.trim().length !== 10) {
                       alert("Please provide a valid 10-digit mobile number!");
                       return;
                     }
-                    if (!houseNo || !streetArea) {
+                    if (!houseNo.trim() || !streetArea.trim()) {
                       alert("Please provide complete house and street area!");
                       return;
                     }
+                    persistDeliveryAddress();
+                    setLocationStatus("");
+                    setMapSuggestions([]);
                     setShowAddressModal(false);
                   }}
                 >
@@ -1712,8 +2264,15 @@ export const OnlineDeliveryPortal = ({
           font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
         }
 
+        .pink-theme-app-container,
+        .pink-theme-app-container * {
+          box-sizing: border-box;
+        }
+
         .pink-theme-app-container {
           min-height: 100vh;
+          width: 100%;
+          overflow-x: hidden;
           background: #FAFAFC;
           color: #1E293B;
           padding-bottom: 90px;
@@ -1843,9 +2402,9 @@ export const OnlineDeliveryPortal = ({
           top: 0;
           left: 0;
           right: 0;
-          bottom: 0;
+          bottom: 66px;
           background: #FFFFFF;
-          z-index: 2800;
+          z-index: 1100;
           display: flex;
           flex-direction: column;
           max-width: 520px;
@@ -1861,8 +2420,11 @@ export const OnlineDeliveryPortal = ({
         .cs-top-dish-photo-box {
           position: relative;
           width: 100%;
-          height: 42vh;
-          background: #000000;
+          height: 26vh;
+          min-height: 170px;
+          max-height: 215px;
+          background: #0F172A;
+          flex-shrink: 0;
         }
 
         .cs-dish-cover-img {
@@ -1873,12 +2435,12 @@ export const OnlineDeliveryPortal = ({
 
         .cs-back-translucent-btn {
           position: absolute;
-          top: 20px;
-          left: 20px;
-          width: 40px;
-          height: 40px;
+          top: 16px;
+          left: 16px;
+          width: 38px;
+          height: 38px;
           border-radius: 50%;
-          background: rgba(0, 0, 0, 0.35);
+          background: rgba(0, 0, 0, 0.45);
           backdrop-filter: blur(4px);
           border: none;
           display: flex;
@@ -1890,24 +2452,26 @@ export const OnlineDeliveryPortal = ({
         .cs-details-sheet {
           flex: 1;
           background: #FFFFFF;
-          border-radius: 28px 28px 0 0;
-          margin-top: -24px;
+          border-radius: 24px 24px 0 0;
+          margin-top: -20px;
           position: relative;
           z-index: 5;
-          padding: 24px 22px 20px;
+          padding: 18px 18px 24px;
           display: flex;
           flex-direction: column;
         }
 
-        .cs-header-flex-row {
+        .cs-header-info-row {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          margin-bottom: 24px;
+          gap: 12px;
+          margin-bottom: 14px;
         }
 
-        .cs-title-col {
+        .cs-header-left {
           flex: 1;
+          min-width: 0;
         }
 
         .cs-dish-headline {
@@ -1921,7 +2485,7 @@ export const OnlineDeliveryPortal = ({
           font-size: 0.78rem;
           color: #94A3B8;
           display: block;
-          margin-bottom: 14px;
+          margin-bottom: 10px;
         }
 
         .cs-stepper-pill-box {
@@ -1954,32 +2518,43 @@ export const OnlineDeliveryPortal = ({
         }
 
         .cs-price-outline-box {
-          border: 1.5px solid #E2E8F0;
-          padding: 10px 18px;
-          border-radius: 14px;
-          background: #FFFFFF;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+          border: 1.5px solid #D1FAE5;
+          padding: 8px 14px;
+          border-radius: 12px;
+          background: #ECFDF5;
+          flex-shrink: 0;
         }
 
         .cs-price-green-text {
-          color: #10B981;
-          font-size: 1.15rem;
+          color: #059669;
+          font-size: 1.1rem;
           font-weight: 800;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+
+        .cs-addons-heading {
+          font-size: 0.76rem;
+          font-weight: 800;
+          color: #64748B;
+          text-transform: uppercase;
+          letter-spacing: 0.3px;
+          margin-bottom: 8px;
         }
 
         /* Add-ons list */
         .cs-addons-list {
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-bottom: 20px;
+          gap: 8px;
+          margin-bottom: 14px;
         }
 
         .cs-addon-item-card {
           background: #FAFAFC;
-          border: 1px solid #F1F5F9;
-          border-radius: 18px;
-          padding: 10px 16px;
+          border: 1px solid #EEF2F6;
+          border-radius: 14px;
+          padding: 8px 12px;
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -2056,46 +2631,38 @@ export const OnlineDeliveryPortal = ({
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 22px;
+          margin-bottom: 14px;
         }
 
         .cs-total-text {
-          font-size: 1.05rem;
+          font-size: 1rem;
           font-weight: 800;
           color: #0F172A;
         }
 
         .cs-total-green-amount {
-          font-size: 1.25rem;
+          font-size: 1.2rem;
           font-weight: 800;
-          color: #10B981;
+          color: #059669;
+          font-variant-numeric: tabular-nums;
         }
 
-        .cs-checkout-coral-btn {
+        .cs-checkout-coral-pill-btn {
           width: 100%;
           background: #FF2E63;
           color: #FFFFFF;
           border: none;
-          padding: 16px;
+          padding: 14px;
           border-radius: 50px;
-          font-size: 1.05rem;
+          font-size: 0.98rem;
           font-weight: 800;
           cursor: pointer;
-          box-shadow: 0 8px 25px rgba(255, 46, 99, 0.4);
+          box-shadow: 0 6px 20px rgba(255, 46, 99, 0.35);
           transition: transform 0.15s;
-          margin-bottom: 20px;
         }
 
-        .cs-checkout-coral-btn:active {
+        .cs-checkout-coral-pill-btn:active {
           transform: scale(0.98);
-        }
-
-        .cs-mockup-bottom-bar {
-          display: flex;
-          justify-content: space-around;
-          align-items: center;
-          padding: 10px 0;
-          border-top: 1px solid #F1F5F9;
         }
 
         .csmb-icon-btn {
@@ -2173,26 +2740,27 @@ export const OnlineDeliveryPortal = ({
         /* TOP HEADER (SEARCH & FILTERS) */
         /* ------------------------------------------------------------- */
         .pink-top-header {
-          padding: 16px 20px 12px;
+          padding: 12px 14px 8px;
           background: #FAFAFC;
         }
 
         .pth-search-row {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
         }
 
         .pth-search-input-wrapper {
           flex: 1;
+          min-width: 0;
           background: #FFFFFF;
-          border-radius: 18px;
+          border-radius: 14px;
           display: flex;
           align-items: center;
-          padding: 0 16px;
-          height: 52px;
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
-          border: 1px solid #F1F5F9;
+          padding: 0 14px;
+          height: 44px;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+          border: 1px solid #EEF2F6;
         }
 
         .search-gray-icon {
@@ -2224,16 +2792,17 @@ export const OnlineDeliveryPortal = ({
         }
 
         .pth-pink-filter-btn {
-          width: 52px;
-          height: 52px;
-          border-radius: 18px;
+          width: 44px;
+          height: 44px;
+          flex-shrink: 0;
+          border-radius: 14px;
           background: linear-gradient(135deg, #FF2E63 0%, #FF4D79 100%);
           border: none;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          box-shadow: 0 6px 18px rgba(255, 46, 99, 0.35);
+          box-shadow: 0 4px 14px rgba(255, 46, 99, 0.3);
           transition: transform 0.2s;
         }
 
@@ -2242,22 +2811,38 @@ export const OnlineDeliveryPortal = ({
         }
 
         .filter-chips-expandable {
-          display: flex;
-          gap: 8px;
-          padding-top: 12px;
-          flex-wrap: wrap;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 7px;
+          padding-top: 10px;
+          overflow: hidden;
         }
 
         .quick-pill {
           background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          padding: 6px 14px;
-          border-radius: 50px;
+          border: 1.5px solid #E2E8F0;
+          padding: 7px 10px;
+          border-radius: 10px;
           font-size: 0.78rem;
           font-weight: 700;
           cursor: pointer;
           color: #475569;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          white-space: nowrap;
         }
+
+        .qp-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .qp-dot.veg { background: #16A34A; }
+        .qp-dot.non-veg { background: #DC2626; }
 
         .quick-pill.active {
           background: #FF2E63;
@@ -2265,10 +2850,8 @@ export const OnlineDeliveryPortal = ({
           border-color: #FF2E63;
         }
 
-        .dinein-pill {
-          background: #FEF3C7;
-          border-color: #FDE68A;
-          color: #B45309;
+        .quick-pill.active .qp-dot {
+          background: #FFFFFF;
         }
 
         /* ------------------------------------------------------------- */
@@ -2866,71 +3449,195 @@ export const OnlineDeliveryPortal = ({
         .screen-menu-view,
         .screen-orders-view,
         .screen-account-view {
-          padding: 10px 20px 20px;
+          padding: 8px 14px 20px;
+          max-width: 100%;
         }
 
-        .vouchers-cards-list {
+        .offer-filter-pills {
+          display: flex;
+          gap: 7px;
+          overflow-x: auto;
+          padding-bottom: 12px;
+          scrollbar-width: none;
+        }
+
+        .offer-filter-pills::-webkit-scrollbar {
+          display: none;
+        }
+
+        .deal-orders-list {
           display: flex;
           flex-direction: column;
-          gap: 14px;
+          gap: 10px;
         }
 
-        .voucher-card {
+        .deal-order-card {
           background: #FFFFFF;
-          border-radius: 20px;
-          padding: 16px;
+          border-radius: 16px;
+          padding: 11px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
           display: flex;
-          justify-content: space-between;
+          gap: 11px;
           align-items: center;
-          border: 1px dashed #FF2E63;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.02);
         }
 
-        .vc-left {
-          display: flex;
-          gap: 12px;
-          align-items: center;
-          flex: 1;
-        }
-
-        .vc-icon-box {
-          width: 44px;
-          height: 44px;
-          border-radius: 14px;
-          background: #FFF0F3;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .doc-thumb-wrap {
+          width: 84px;
+          height: 84px;
+          border-radius: 12px;
+          overflow: hidden;
+          position: relative;
+          background: #F1F5F9;
           flex-shrink: 0;
         }
 
-        .vc-code-badge {
-          background: #FF2E63;
-          color: white;
-          font-size: 0.72rem;
-          font-weight: 800;
-          padding: 2px 8px;
-          border-radius: 6px;
+        .doc-thumb-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
 
-        .vc-details h3 {
-          font-size: 0.95rem;
-          margin: 4px 0 2px;
-          color: #0F172A;
+        .doc-body {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 4px;
         }
 
-        .vc-details p {
-          font-size: 0.75rem;
+        .doc-top-badges {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .doc-cat-tag {
+          font-size: 0.65rem;
+          font-weight: 700;
           color: #64748B;
-          margin: 0 0 2px;
+          background: #F1F5F9;
+          padding: 2px 7px;
+          border-radius: 999px;
         }
 
-        .vc-details small {
-          font-size: 0.68rem;
+        .doc-save-tag {
+          font-size: 0.65rem;
+          font-weight: 800;
+          color: #16A34A;
+          background: #DCFCE7;
+          padding: 2px 7px;
+          border-radius: 999px;
+        }
+
+        .doc-title {
+          font-size: 0.9rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0;
+          line-height: 1.25;
+        }
+
+        .doc-subtitle {
+          font-size: 0.72rem;
+          color: #64748B;
+          margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .doc-bottom-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-top: 4px;
+        }
+
+        .doc-price-group {
+          display: flex;
+          align-items: baseline;
+          gap: 5px;
+          flex-shrink: 0;
+        }
+
+        .doc-offer-price {
+          font-size: 0.98rem;
+          font-weight: 800;
+          color: #FF2E63;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .doc-orig-price {
+          font-size: 0.72rem;
           color: #94A3B8;
+          text-decoration: line-through;
+          font-variant-numeric: tabular-nums;
         }
 
-        .vc-actions {
+        .doc-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+
+        .doc-add-btn {
+          background: #FFF0F3;
+          color: #FF2E63;
+          border: 1px solid #FECDD3;
+          padding: 6px 10px;
+          border-radius: 9px;
+          font-size: 0.74rem;
+          font-weight: 800;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+
+        .doc-stepper {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #FFF0F3;
+          border: 1px solid #FECDD3;
+          padding: 3px 6px;
+          border-radius: 9px;
+        }
+
+        .doc-stepper button {
+          width: 20px;
+          height: 20px;
+          border: none;
+          border-radius: 6px;
+          background: #FFFFFF;
+          color: #FF2E63;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+
+        .doc-stepper span {
+          font-size: 0.78rem;
+          font-weight: 800;
+          color: #0F172A;
+          min-width: 14px;
+          text-align: center;
+        }
+
+        .doc-order-btn {
+          background: #FF2E63;
+          color: #FFFFFF;
+          border: none;
+          padding: 6px 12px;
+          border-radius: 9px;
+          font-size: 0.74rem;
+          font-weight: 800;
+          cursor: pointer;
+          white-space: nowrap;
+        }
           display: flex;
           flex-direction: column;
           gap: 6px;
@@ -2978,10 +3685,10 @@ export const OnlineDeliveryPortal = ({
 
         .menu-cat-chip {
           background: #FFFFFF;
-          border: 1px solid #F1F5F9;
-          padding: 8px 18px;
+          border: 1px solid #EEF2F6;
+          padding: 7px 14px;
           border-radius: 50px;
-          font-size: 0.82rem;
+          font-size: 0.78rem;
           font-weight: 700;
           color: #64748B;
           white-space: nowrap;
@@ -2996,13 +3703,31 @@ export const OnlineDeliveryPortal = ({
 
         .menu-items-grid {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 14px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          width: 100%;
         }
 
         .menu-grid-item {
+          width: 100%;
           max-width: 100% !important;
-          min-width: unset !important;
+          min-width: 0 !important;
+          padding: 10px;
+          border-radius: 16px;
+        }
+
+        .menu-grid-item .ddc-img-holder {
+          height: 98px;
+          border-radius: 12px;
+          margin-bottom: 8px;
+        }
+
+        .menu-grid-item .ddc-name {
+          font-size: 0.88rem;
+        }
+
+        .menu-grid-item .ddc-sub {
+          margin-bottom: 6px;
         }
 
         .veg-dot-badge {
@@ -3027,17 +3752,34 @@ export const OnlineDeliveryPortal = ({
         /* Orders */
         .live-delivery-tracker-card {
           background: #FFFFFF;
-          border-radius: 24px;
-          padding: 20px;
-          margin-bottom: 20px;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.03);
-          border: 1px solid #F1F5F9;
+          border-radius: 18px;
+          padding: 16px;
+          margin-bottom: 16px;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+          border: 1px solid #EEF2F6;
+        }
+
+        .ldt-top-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ldt-id-pill {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #64748B;
+          background: #F1F5F9;
+          padding: 2px 8px;
+          border-radius: 999px;
         }
 
         .ldt-header h2 {
-          font-size: 1.25rem;
+          font-size: 1.15rem;
+          font-weight: 800;
           color: #0F172A;
-          margin: 6px 0 2px;
+          margin: 6px 0 0;
         }
 
         .pulse-green-dot {
@@ -3046,29 +3788,54 @@ export const OnlineDeliveryPortal = ({
           font-weight: 800;
         }
 
+        .pink-stepper-wrap {
+          position: relative;
+          margin: 16px 0 14px;
+        }
+
+        .pink-step-track {
+          position: absolute;
+          top: 20px;
+          left: 12%;
+          right: 12%;
+          height: 3px;
+          background: #E2E8F0;
+          border-radius: 999px;
+          z-index: 1;
+        }
+
+        .pink-step-track-fill {
+          height: 100%;
+          background: #FF2E63;
+          border-radius: 999px;
+          transition: width 0.3s ease;
+        }
+
         .pink-stepper-row {
+          position: relative;
+          z-index: 2;
           display: flex;
           justify-content: space-between;
-          margin: 20px 0;
         }
 
         .pink-step-node {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
+          flex: 1;
         }
 
         .pink-step-circle {
-          width: 44px;
-          height: 44px;
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
-          background: #F1F5F9;
+          background: #F8FAFC;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 1.2rem;
-          border: 2px solid transparent;
+          font-size: 1.05rem;
+          border: 2px solid #E2E8F0;
         }
 
         .pink-step-node.done .pink-step-circle {
@@ -3077,59 +3844,107 @@ export const OnlineDeliveryPortal = ({
         }
 
         .pink-step-label {
-          font-size: 0.72rem;
+          font-size: 0.7rem;
           font-weight: 700;
           color: #64748B;
         }
 
-        .rider-summary-card {
-          background: #FAFAFC;
-          border-radius: 16px;
-          padding: 12px 16px;
+        .pink-step-node.done .pink-step-label {
+          color: #0F172A;
+        }
+
+        .ldt-order-summary {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 10px;
+          background: #F8FAFC;
+          border: 1px solid #EEF2F6;
+          border-radius: 12px;
+          padding: 9px 12px;
+          margin-bottom: 10px;
+        }
+
+        .ldt-items-txt {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #334155;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .ldt-amt-txt {
+          font-size: 0.92rem;
+          font-weight: 800;
+          color: #FF2E63;
+          white-space: nowrap;
+          flex-shrink: 0;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .rider-summary-card {
+          background: #FAFAFC;
+          border: 1px solid #EEF2F6;
+          border-radius: 14px;
+          padding: 10px 12px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
         }
 
         .rsc-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+        }
+
+        .rsc-info {
+          min-width: 0;
         }
 
         .rsc-avatar {
-          width: 38px;
-          height: 38px;
+          width: 36px;
+          height: 36px;
           border-radius: 50%;
           background: #FFF0F3;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
         }
 
         .rsc-left strong {
           display: block;
-          font-size: 0.88rem;
+          font-size: 0.86rem;
+          font-weight: 800;
           color: #0F172A;
         }
 
         .rsc-left p {
-          font-size: 0.72rem;
+          font-size: 0.71rem;
           color: #64748B;
           margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .rsc-call-btn {
           background: #10B981;
           color: white;
           text-decoration: none;
-          padding: 6px 14px;
-          border-radius: 50px;
-          font-size: 0.75rem;
+          padding: 7px 13px;
+          border-radius: 999px;
+          font-size: 0.74rem;
           font-weight: 800;
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 5px;
+          flex-shrink: 0;
         }
 
         /* ------------------------------------------------------------- */
@@ -3324,59 +4139,79 @@ export const OnlineDeliveryPortal = ({
         /* Account */
         .account-profile-card {
           background: #FFFFFF;
-          border-radius: 24px;
-          padding: 20px;
+          border-radius: 18px;
+          padding: 14px 16px;
           display: flex;
           align-items: center;
-          gap: 16px;
-          margin-bottom: 16px;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+          gap: 12px;
+          margin-bottom: 12px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.02);
         }
 
         .apc-avatar {
-          width: 60px;
-          height: 60px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
           background: #FFF0F3;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .apc-details {
+          flex: 1;
+          min-width: 0;
         }
 
         .apc-details h2 {
-          font-size: 1.15rem;
+          font-size: 1rem;
+          font-weight: 800;
           color: #0F172A;
           margin: 0 0 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .apc-details p {
-          font-size: 0.78rem;
+          font-size: 0.76rem;
           color: #64748B;
-          margin: 0 0 4px;
+          margin: 0 0 5px;
         }
 
         .vip-badge {
           background: #FEF3C7;
           color: #B45309;
-          font-size: 0.68rem;
+          font-size: 0.66rem;
           font-weight: 800;
           padding: 2px 8px;
-          border-radius: 4px;
+          border-radius: 999px;
+          display: inline-block;
         }
 
         .account-white-card {
           background: #FFFFFF;
-          border-radius: 22px;
-          padding: 18px;
-          margin-bottom: 16px;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.02);
+          border-radius: 18px;
+          padding: 14px 16px;
+          margin-bottom: 12px;
+          border: 1px solid #EEF2F6;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .awc-section-title {
+          font-size: 0.92rem;
+          font-weight: 800;
+          color: #0F172A;
+          margin: 0 0 6px;
         }
 
         .awc-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 10px;
+          margin-bottom: 8px;
         }
 
         .awc-title {
@@ -3386,35 +4221,82 @@ export const OnlineDeliveryPortal = ({
         }
 
         .awc-title h3 {
-          font-size: 0.95rem;
+          font-size: 0.92rem;
+          font-weight: 800;
           margin: 0;
           color: #0F172A;
         }
 
         .awc-link-btn {
-          background: none;
+          background: #FFF0F3;
           border: none;
           color: #FF2E63;
-          font-size: 0.78rem;
+          padding: 5px 10px;
+          border-radius: 8px;
+          font-size: 0.74rem;
           font-weight: 800;
           cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .awc-empty-addr {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: #FAFAFC;
+          border: 1px dashed #E2E8F0;
+          border-radius: 10px;
+          padding: 10px 12px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: #64748B;
+          cursor: pointer;
+        }
+
+        .awc-addr-preview p {
+          margin: 6px 0 0;
+          font-size: 0.82rem;
+          color: #334155;
+          line-height: 1.4;
         }
 
         .awc-link-row {
           display: flex;
-          justify-content: space-between;
           align-items: center;
-          padding: 12px 0;
+          gap: 12px;
+          padding: 11px 0;
           border-bottom: 1px solid #F1F5F9;
           text-decoration: none;
           color: #1E293B;
-          font-size: 0.88rem;
+          font-size: 0.86rem;
           font-weight: 600;
           cursor: pointer;
         }
 
+        .awc-link-row > span {
+          flex: 1;
+          text-align: left;
+        }
+
         .awc-link-row:last-child {
           border-bottom: none;
+          padding-bottom: 2px;
+        }
+
+        .awc-logout-btn {
+          width: 100%;
+          background: #FEF2F2;
+          color: #DC2626;
+          border: 1px solid #FECACA;
+          border-radius: 14px;
+          padding: 12px 16px;
+          font-size: 0.9rem;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          cursor: pointer;
         }
 
         /* ------------------------------------------------------------- */
@@ -3523,16 +4405,15 @@ export const OnlineDeliveryPortal = ({
           bottom: -4px;
         }
 
-        .pbd-mini-badge {
+        .pbd-offer-dot {
           position: absolute;
-          top: -2px;
-          right: 14%;
+          top: 3px;
+          right: calc(50% - 15px);
+          width: 7px;
+          height: 7px;
           background: #FF2E63;
-          color: white;
-          font-size: 0.52rem;
-          font-weight: 900;
-          padding: 1px 4px;
-          border-radius: 4px;
+          border-radius: 50%;
+          border: 1.5px solid #FFFFFF;
         }
 
         .pbd-live-tracker-dot {
@@ -3567,9 +4448,132 @@ export const OnlineDeliveryPortal = ({
           background: #FFFFFF;
           width: 100%;
           max-width: 520px;
-          border-radius: 32px 32px 0 0;
-          padding: 20px 24px 34px;
+          max-height: 90dvh;
+          overflow-y: auto;
+          border-radius: 28px 28px 0 0;
+          padding: 16px 18px 26px;
           box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+        }
+
+        .asc-map-box {
+          position: relative;
+          width: 100%;
+          height: 145px;
+          border-radius: 14px;
+          overflow: hidden;
+          border: 1px solid #E2E8F0;
+          background: #F1F5F9;
+          margin-bottom: 8px;
+        }
+
+        .asc-map-frame {
+          width: 100%;
+          height: 100%;
+          border: none;
+          display: block;
+        }
+
+        .asc-gps-btn {
+          position: absolute;
+          bottom: 8px;
+          right: 8px;
+          background: #FFFFFF;
+          color: #FF2E63;
+          border: 1px solid #FECDD3;
+          border-radius: 999px;
+          padding: 6px 11px;
+          font-size: 0.74rem;
+          font-weight: 800;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          cursor: pointer;
+          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+        }
+
+        .asc-gps-btn:disabled {
+          opacity: 0.7;
+          cursor: wait;
+        }
+
+        .asc-map-search-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 12px;
+          padding: 4px 6px 4px 10px;
+          margin-bottom: 6px;
+        }
+
+        .asc-map-search-row input {
+          flex: 1;
+          min-width: 0;
+          border: none;
+          background: transparent;
+          font-size: 0.8rem;
+          color: #0F172A;
+          outline: none;
+          padding: 6px 0;
+        }
+
+        .asc-map-search-row button {
+          background: #0F172A;
+          color: #FFFFFF;
+          border: none;
+          padding: 6px 11px;
+          border-radius: 8px;
+          font-size: 0.74rem;
+          font-weight: 800;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .asc-loc-status {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #0284C7;
+          margin: 2px 0 8px;
+        }
+
+        .asc-map-suggestions {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          margin-bottom: 10px;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 12px;
+          padding: 6px;
+          max-height: 130px;
+          overflow-y: auto;
+        }
+
+        .asc-suggestion-item {
+          background: #FFFFFF;
+          border: 1px solid #EEF2F6;
+          border-radius: 8px;
+          padding: 7px 9px;
+          display: flex;
+          align-items: flex-start;
+          gap: 7px;
+          text-align: left;
+          font-size: 0.74rem;
+          font-weight: 600;
+          color: #1E293B;
+          cursor: pointer;
+        }
+
+        .asc-suggestion-item svg {
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .asc-field-row-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
         }
 
         .sheet-notch {

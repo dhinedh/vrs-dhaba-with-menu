@@ -48,70 +48,77 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
 
   return (
     <div className="expense-container">
-      {/* Header */}
-      <div className="expense-header">
-        <div>
-          <h2>💸 Dhaba Expense Logger & Summary</h2>
-          <p>Record daily purchases, ingredient costs, gas bills, rent, and staff salary to calculate true profit</p>
+      {/* Compact Header & Summary Card */}
+      <div className="expense-header-card">
+        <div className="expense-top-row">
+          <div className="expense-title-wrap">
+            <h3>Expenses</h3>
+            <span className="exp-count-pill">{expenses.length}</span>
+          </div>
+          <button className="btn-add-exp" onClick={() => setShowModal(true)}>
+            <Plus size={14} /> Add Expense
+          </button>
         </div>
-        <button className="btn-add-exp" onClick={() => setShowModal(true)}>
-          <Plus size={18} /> Record New Expense
-        </button>
+
+        <div className="expense-summary-grid">
+          <div className="expense-stat-box">
+            <div className="e-stat-icon">
+              <ArrowDownCircle size={18} color="#DC2626" />
+            </div>
+            <div>
+              <span>Total Spent</span>
+              <strong>₹{totalExpense.toLocaleString('en-IN')}</strong>
+            </div>
+          </div>
+          <div className="expense-stat-box">
+            <div className="e-stat-icon neutral">
+              <Wallet size={17} color="#0284C7" />
+            </div>
+            <div>
+              <span>Entries</span>
+              <strong style={{ color: '#0F172A' }}>{expenses.length}</strong>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Expense Stats */}
-      <div className="expense-stat-card">
-        <div className="e-stat-icon">
-          <ArrowDownCircle size={32} color="#EF4444" />
-        </div>
-        <div>
-          <span>Total Recorded Expenses</span>
-          <h3>₹{totalExpense}</h3>
-        </div>
-      </div>
-
-      {/* Expense Table List */}
+      {/* Expense List */}
       <div className="expense-list-card">
-        <h3>Recent Recorded Expenses</h3>
+        <div className="exp-list-head">
+          <h4>Recent Entries</h4>
+        </div>
         {expenses.length === 0 ? (
           <p className="empty-msg">No expenses recorded yet.</p>
         ) : (
-          <table className="expense-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Category</th>
-                <th>Description / Notes</th>
-                <th>Amount (₹)</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {expenses.map(exp => (
-                <tr key={exp.id}>
-                  <td>{new Date(exp.date).toLocaleDateString()}</td>
-                  <td><span className="exp-cat-badge">{exp.category}</span></td>
-                  <td>{exp.notes || '-'}</td>
-                  <td className="exp-amt">₹{exp.amount}</td>
-                  <td>
-                    <button className="btn-del-exp" onClick={() => onDeleteExpense(exp.id)} title="Delete entry">
-                      <Trash2 size={15} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="expense-items-list">
+            {expenses.map(exp => (
+              <div key={exp.id} className="exp-item-row">
+                <div className="exp-item-left">
+                  <div className="exp-item-meta">
+                    <span className="exp-cat-badge">{exp.category}</span>
+                    <span className="exp-date-txt">{new Date(exp.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                  </div>
+                  <p className="exp-note-txt">{exp.notes || 'No description'}</p>
+                </div>
+                <div className="exp-item-right">
+                  <strong className="exp-amt">₹{Number(exp.amount || 0).toLocaleString('en-IN')}</strong>
+                  <button className="btn-del-exp" onClick={() => onDeleteExpense(exp.id)} title="Delete entry">
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
       {/* Modal */}
       {showModal && (
-        <div className="modal-bg" onClick={() => setShowModal(false)}>
+        <div className="exp-modal-bg" onClick={() => setShowModal(false)}>
           <div className="exp-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Record New Expense Entry</h3>
-              <button onClick={() => setShowModal(false)}>✕</button>
+              <h3>Add Expense</h3>
+              <button type="button" onClick={() => setShowModal(false)}>✕</button>
             </div>
 
             <form onSubmit={handleSubmit} className="exp-form">
@@ -134,7 +141,7 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
                   />
                 </div>
                 <div className="form-group">
-                  <label>Expense Date *</label>
+                  <label>Date *</label>
                   <input 
                     type="date" 
                     value={formData.date} 
@@ -145,7 +152,7 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
               </div>
 
               <div className="form-group">
-                <label>Notes / Description</label>
+                <label>Notes</label>
                 <input 
                   type="text" 
                   placeholder="e.g. 50kg chicken, oil tins..." 
@@ -156,7 +163,7 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
 
               <div className="form-actions">
                 <button type="button" className="btn-sec" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="btn-pri">Save Expense Entry</button>
+                <button type="submit" className="btn-pri">Save Expense</button>
               </div>
             </form>
           </div>
@@ -164,39 +171,51 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
       )}
 
       <style>{`
-        .expense-container { display: flex; flex-direction: column; gap: 20px; }
-        .expense-header { background: white; padding: 24px; border-radius: 20px; border: 1px solid #F0F0F0; display: flex; justify-content: space-between; align-items: center; }
-        .expense-header h2 { font-size: 1.5rem; color: #111; margin-bottom: 4px; }
-        .expense-header p { color: #666; font-size: 0.9rem; }
-        .btn-add-exp { background: #E8621A; color: white; border: none; padding: 12px 20px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .expense-container { display: flex; flex-direction: column; gap: 12px; font-family: inherit; }
+        .expense-container h3, .expense-container h4 { font-family: inherit; }
 
-        .expense-stat-card { background: white; padding: 20px 24px; border-radius: 20px; border: 1px solid #F0F0F0; display: flex; align-items: center; gap: 16px; width: max-content; }
-        .e-stat-icon { background: #FEF2F2; width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
-        .expense-stat-card span { font-size: 0.8rem; color: #64748B; text-transform: uppercase; font-weight: 700; }
-        .expense-stat-card h3 { font-size: 1.8rem; color: #EF4444; font-weight: 900; margin-top: 2px; }
+        .expense-header-card { background: white; padding: 14px; border-radius: 16px; border: 1px solid #EEF2F6; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+        .expense-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .expense-title-wrap { display: flex; align-items: center; gap: 8px; }
+        .expense-title-wrap h3 { font-size: 1.05rem; font-weight: 800; color: #0F172A; margin: 0; }
+        .exp-count-pill { background: #F1F5F9; color: #475569; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+        .btn-add-exp { background: #E8621A; color: white; border: none; padding: 8px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
 
-        .expense-list-card { background: white; padding: 24px; border-radius: 20px; border: 1px solid #F0F0F0; }
-        .expense-list-card h3 { font-size: 1.1rem; color: #1E293B; margin-bottom: 16px; }
+        .expense-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .expense-stat-box { background: #F8FAFC; padding: 10px 12px; border-radius: 12px; border: 1px solid #E2E8F0; display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .e-stat-icon { background: #FEF2F2; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .e-stat-icon.neutral { background: #E0F2FE; }
+        .expense-stat-box span { display: block; font-size: 0.66rem; color: #64748B; text-transform: uppercase; font-weight: 700; letter-spacing: 0.3px; }
+        .expense-stat-box strong { display: block; font-size: 1.12rem; color: #DC2626; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
-        .expense-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
-        .expense-table th { background: #F8FAFC; padding: 12px; border-bottom: 2px solid #E2E8F0; color: #475569; }
-        .expense-table td { padding: 12px; border-bottom: 1px solid #F1F5F9; color: #1E293B; }
-        .exp-cat-badge { background: #F1F5F9; color: #334155; padding: 4px 10px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; }
-        .exp-amt { font-weight: 800; color: #EF4444; }
-        .btn-del-exp { background: #FEF2F2; color: #EF4444; border: none; padding: 6px; border-radius: 6px; cursor: pointer; }
+        .expense-list-card { background: white; padding: 14px; border-radius: 16px; border: 1px solid #EEF2F6; }
+        .exp-list-head h4 { font-size: 0.9rem; font-weight: 800; color: #0F172A; margin: 0 0 10px; }
+        .expense-items-list { display: flex; flex-direction: column; gap: 8px; }
+        .exp-item-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #EEF2F6; border-radius: 12px; }
+        .exp-item-left { min-width: 0; flex: 1; }
+        .exp-item-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+        .exp-cat-badge { background: #FFFFFF; border: 1px solid #E2E8F0; color: #334155; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+        .exp-date-txt { font-size: 0.7rem; color: #64748B; font-weight: 600; }
+        .exp-note-txt { font-size: 0.8rem; color: #1E293B; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .exp-item-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .exp-amt { font-size: 0.95rem; font-weight: 800; color: #DC2626; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .btn-del-exp { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
-        .empty-msg { color: #94A3B8; text-align: center; padding: 30px; }
+        .empty-msg { color: #64748B; text-align: center; padding: 24px 12px; font-size: 0.84rem; margin: 0; }
 
-        .modal-bg { position: fixed; top: 0; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.6); z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .exp-modal { background: white; border-radius: 20px; padding: 24px; width: 100%; max-width: 480px; }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #EEE; padding-bottom: 12px; }
-        .exp-form { display: flex; flex-direction: column; gap: 14px; }
-        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .form-group label { font-size: 0.8rem; font-weight: 700; color: #444; display: block; margin-bottom: 4px; }
-        .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #DDD; outline: none; font-size: 0.9rem; font-family: inherit; }
-        .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-        .btn-sec { background: #F0F0F0; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-        .btn-pri { background: #E8621A; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+        .exp-modal-bg { position: fixed; top: 0; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.55); z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 14px; }
+        .exp-modal { background: white; border-radius: 18px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #EEF2F6; padding-bottom: 10px; }
+        .modal-header h3 { font-size: 1rem; font-weight: 800; margin: 0; color: #0F172A; }
+        .modal-header button { background: #F1F5F9; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 700; }
+        .exp-form { display: flex; flex-direction: column; gap: 12px; }
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 460px) { .form-row-2 { grid-template-columns: 1fr; } }
+        .form-group label { font-size: 0.76rem; font-weight: 700; color: #334155; display: block; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 9px; border: 1.5px solid #E2E8F0; outline: none; font-size: 0.86rem; font-family: inherit; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+        .btn-sec { background: #F1F5F9; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; color: #475569; cursor: pointer; }
+        .btn-pri { background: #E8621A; color: white; border: none; padding: 9px 18px; border-radius: 9px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
       `}</style>
     </div>
   );
