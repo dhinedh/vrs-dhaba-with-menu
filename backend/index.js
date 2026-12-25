@@ -18,18 +18,31 @@ app.use(cors({
 app.use(express.json());
 
 // MongoDB Connection (cached for serverless + local Express)
+mongoose.set('bufferCommands', false);
 let cachedConn = null;
+let lastDbAttemptFailedAt = 0;
+let lastDbError = null;
+
 async function ensureDbConnected() {
   if (mongoose.connection.readyState === 1) return mongoose.connection;
-  if (!process.env.MONGODB_URI) return null;
+  if (!process.env.MONGODB_URI) {
+    lastDbError = 'MONGODB_URI is not set';
+    return null;
+  }
+  if (Date.now() - lastDbAttemptFailedAt < 15000 && cachedConn === null) {
+    return null;
+  }
   if (!cachedConn) {
     cachedConn = mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 8000
+      serverSelectionTimeoutMS: 3000
     }).then(conn => {
+      lastDbError = null;
       console.log("Connected to MongoDB Atlas");
       return conn;
     }).catch(err => {
       cachedConn = null;
+      lastDbAttemptFailedAt = Date.now();
+      lastDbError = err.message;
       console.error("MongoDB Connection Error:", err.message);
       return null;
     });
@@ -39,11 +52,6 @@ async function ensureDbConnected() {
 }
 
 ensureDbConnected();
-
-app.use('/api', async (req, res, next) => {
-  await ensureDbConnected();
-  next();
-});
 
 app.get('/', (req, res) => {
   res.json({
@@ -58,8 +66,20 @@ app.get('/api/health', async (req, res) => {
   res.json({
     ok: true,
     service: 'VRS Garden Dhaba Backend API',
-    dbConnected: mongoose.connection.readyState === 1
+    dbConnected: mongoose.connection.readyState === 1,
+    ...(mongoose.connection.readyState !== 1 && lastDbError ? { dbError: lastDbError } : {})
   });
+});
+
+app.use('/api', async (req, res, next) => {
+  await ensureDbConnected();
+  if (req.path !== '/health' && mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      error: 'Database unavailable — ensure MongoDB Atlas Network Access allows 0.0.0.0/0',
+      dbConnected: false
+    });
+  }
+  next();
 });
 
 // --- SCHEMAS & MODELS ---
