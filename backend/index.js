@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
+const dns = require('dns');
 
 const app = express();
 const allowedFrontend = process.env.FRONTEND_URL;
@@ -34,7 +35,18 @@ async function ensureDbConnected() {
   }
   if (!cachedConn) {
     cachedConn = mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 3000
+      serverSelectionTimeoutMS: 4000
+    }).catch(async err => {
+      // On local Windows setups whose router DNS refuses UDP SRV queries, fall back to public DNS and retry once
+      if (!process.env.VERCEL && err && typeof err.message === 'string' && err.message.includes('querySrv')) {
+        try {
+          dns.setServers(['8.8.8.8', '1.1.1.1']);
+          return await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+        } catch (retryErr) {
+          throw retryErr;
+        }
+      }
+      throw err;
     }).then(conn => {
       lastDbError = null;
       console.log("Connected to MongoDB Atlas");
