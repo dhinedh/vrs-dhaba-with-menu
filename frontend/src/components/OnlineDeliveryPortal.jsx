@@ -290,12 +290,12 @@ const getDishSubtitle = (item) => {
   return "320 cal • 350 g";
 };
 
-// Realistic mock delivery riders
+// Demo delivery riders
 const MOCK_RIDERS = [
-  { name: "Karthik R.", phone: "9845213456", rating: 4.9, trips: 1420, vehicle: "Hero Splendor (TN-30-AZ-4421)" },
-  { name: "Murugan S.", phone: "9786123450", rating: 4.8, trips: 890, vehicle: "Honda Activa (TN-30-BK-7890)" },
-  { name: "Suresh Kumar", phone: "9443210987", rating: 4.9, trips: 2100, vehicle: "Bajaj Pulsar (TN-30-CD-1122)" },
-  { name: "Praveen M.", phone: "9600123984", rating: 4.7, trips: 650, vehicle: "TVS Jupiter (TN-30-EF-5544)" }
+  { name: "Demo Rider 1", phone: "9000000001", rating: 4.9, trips: 1420, vehicle: "Bike (XX-00-AB-1234)" },
+  { name: "Demo Rider 2", phone: "9000000002", rating: 4.8, trips: 890, vehicle: "Scooter (XX-00-CD-5678)" },
+  { name: "Demo Rider 3", phone: "9000000003", rating: 4.9, trips: 2100, vehicle: "Bike (XX-00-EF-9012)" },
+  { name: "Demo Rider 4", phone: "9000000004", rating: 4.7, trips: 650, vehicle: "Scooter (XX-00-GH-3456)" }
 ];
 
 export const OnlineDeliveryPortal = ({
@@ -647,7 +647,7 @@ export const OnlineDeliveryPortal = ({
       .map(o => ({
         id: `DEAL-${o.id}`,
         name: o.title,
-        subtitle: o.notes || "Special Dhaba Offer",
+        subtitle: o.notes || "Special Restaurant Offer",
         category: o.discountType === "combo" ? "Combo" : "Single & Duo",
         veg: o.veg !== undefined ? o.veg : true,
         originalPrice: Number(o.originalPrice) || Math.round(Number(o.offerPrice) * 1.2),
@@ -675,7 +675,7 @@ export const OnlineDeliveryPortal = ({
         displayName: item.name,
         displayPrice: item.price,
         displayImage: getDishImage(item),
-        displaySub: item.category || "Dhaba Special"
+        displaySub: item.category || "Chef Special"
       };
     }
     const deal = orderableOffers.find(d => String(d.id) === String(id));
@@ -1066,7 +1066,7 @@ export const OnlineDeliveryPortal = ({
                 <div className="cs-header-info-row">
                   <div className="cs-header-left">
                     <h2 className="cs-dish-headline">{comboDish.name}</h2>
-                    <span className="cs-restaurant-sublabel">{settings.name || "VRS Garden Dhaba"}</span>
+                    <span className="cs-restaurant-sublabel">{settings.name || "ABC Restaurant"}</span>
 
                     {/* [- 1 +] Stepper Pill */}
                     <div className="cs-stepper-pill-box">
@@ -1551,7 +1551,7 @@ export const OnlineDeliveryPortal = ({
 
                     <div className="ddc-info">
                       <h4 className="ddc-name">{item.name}</h4>
-                      <span className="ddc-sub">{item.category || "Dhaba Special"}</span>
+                      <span className="ddc-sub">{item.category || "Chef Special"}</span>
 
                       <div className="ddc-bottom-row">
                         <span className="ddc-price">₹ {item.price}</span>
@@ -1682,7 +1682,7 @@ export const OnlineDeliveryPortal = ({
                   <div className="empty-orders-view">
                     <ShoppingBag size={44} color="#CBD5E1" />
                     <h4>No orders yet</h4>
-                    <p>Order delicious dhaba food from our menu!</p>
+                    <p>Order delicious food from our demo menu!</p>
                     <button className="btn-pink-primary" onClick={() => setActiveTab("Menu")}>
                       Browse Menu
                     </button>
@@ -1755,7 +1755,7 @@ export const OnlineDeliveryPortal = ({
               <div className="apc-details">
                 <h2>{customerName || "Guest Customer"}</h2>
                 <p>{customerMobile ? `+91 ${customerMobile}` : "Add mobile for faster checkout"}</p>
-                <span className="vip-badge">Dhaba Gold Member</span>
+                <span className="vip-badge">Gold Member</span>
               </div>
               <button
                 type="button"
@@ -1801,15 +1801,15 @@ export const OnlineDeliveryPortal = ({
             {/* Help & Quick Actions */}
             <div className="account-white-card">
               <h3 className="awc-section-title">Help &amp; Options</h3>
-              <a href={`tel:${settings.phone || '9876543210'}`} className="awc-link-row">
+              <a href={`tel:${settings.phone || '9000000000'}`} className="awc-link-row">
                 <Phone size={17} color="#10B981" />
-                <span>Call Restaurant Desk</span>
+                <span>Call Restaurant Desk ({settings.phone || '9000000000'})</span>
                 <ChevronRight size={16} color="#94A3B8" />
               </a>
               <div 
                 className="awc-link-row"
                 onClick={() => {
-                  const clean = String(settings.phone || '9876543210').replace(/\D/g, '');
+                  const clean = String(settings.phone || '9000000000').replace(/\D/g, '');
                   const mob = clean.length === 10 ? `91${clean}` : clean;
                   window.open(`https://wa.me/${mob}`, '_blank');
                 }}
@@ -2179,7 +2179,7 @@ export const OnlineDeliveryPortal = ({
                     <input 
                       type="tel" 
                       maxLength={10}
-                      placeholder="e.g. 9876543210"
+                      placeholder="e.g. 9000000000"
                       value={customerMobile}
                       onChange={e => setCustomerMobile(e.target.value.replace(/\D/g, ''))}
                     />
@@ -2213,7 +2213,7 @@ export const OnlineDeliveryPortal = ({
                   <label>Street / Area / Landmark *</label>
                   <input 
                     type="text" 
-                    placeholder="e.g. Near Bus Stand, Omalur Road"
+                    placeholder="e.g. Near Central Plaza, Demo Road"
                     value={streetArea}
                     onChange={e => setStreetArea(e.target.value)}
                   />

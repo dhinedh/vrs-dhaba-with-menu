@@ -92,7 +92,7 @@ export const CustomerCommunication = ({ customers = [], orders = [], settings = 
   const [copied, setCopied] = useState(false);
 
   // Generate final parsed message text
-  const shopName = settings.name || "VRS Garden Dhaba";
+  const shopName = settings.name || "ABC Restaurant";
   const currentDate = new Date().toLocaleDateString();
 
   const finalMessage = selectedTemplate.text
@@ -177,7 +177,7 @@ export const CustomerCommunication = ({ customers = [], orders = [], settings = 
                 <label>Mobile Number *</label>
                 <input 
                   type="tel" 
-                  placeholder="e.g. 9876543210" 
+                  placeholder="e.g. 9000000000" 
                   value={recipientMobile} 
                   onChange={e => setRecipientMobile(e.target.value)} 
                 />
@@ -235,10 +235,10 @@ export const CustomerCommunication = ({ customers = [], orders = [], settings = 
             <div className="phone-screen">
               {/* WhatsApp App Bar */}
               <div className="wa-app-bar">
-                <div className="wa-avatar">VRS</div>
+                <div className="wa-avatar">ABC</div>
                 <div className="wa-contact-info">
                   <strong>{shopName}</strong>
-                  <small>+91 98765 43210 • Business Account</small>
+                  <small>+91 {settings.phone || '90000 00000'} • Business Account</small>
                 </div>
               </div>
 

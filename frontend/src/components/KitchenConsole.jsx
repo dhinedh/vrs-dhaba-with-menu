@@ -156,7 +156,7 @@ export const KitchenConsole = ({
             <ChefHat size={18} color="#EA580C" />
           </div>
           <div className="kds-brand-copy">
-            <strong>{settings.name || 'VRS Garden Dhaba'}</strong>
+            <strong>{settings.name || 'ABC Restaurant'}</strong>
             <span>Kitchen Display</span>
           </div>
         </div>

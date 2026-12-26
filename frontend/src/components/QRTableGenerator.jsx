@@ -156,7 +156,7 @@ export const QRTableGenerator = ({ settings = {}, totalTablesCount = 20 }) => {
             <div className="tent-card-preview">
               <div className="tent-card-top">
                 <span className="shop-badge">WELCOME TO</span>
-                <h2>{settings.name || 'VRS Garden Dhaba'}</h2>
+                <h2>{settings.name || 'ABC Restaurant'}</h2>
                 <p>{settings.tagline || 'Delicious Taste, Affordable Price'}</p>
               </div>
 
@@ -200,7 +200,7 @@ export const QRTableGenerator = ({ settings = {}, totalTablesCount = 20 }) => {
               <div key={tNum} className="printable-tent-card">
                 <div className="p-header">
                   <span className="p-badge">WELCOME TO</span>
-                  <h2>{settings.name || 'VRS Garden Dhaba'}</h2>
+                  <h2>{settings.name || 'ABC Restaurant'}</h2>
                   <p>{settings.tagline || 'Delicious Taste, Affordable Price'}</p>
                 </div>
                 <div className="p-table-box">

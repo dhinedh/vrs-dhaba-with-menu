@@ -132,8 +132,11 @@ const INITIAL_MENU = [
 ];
 
 const INITIAL_SETTINGS = {
-  name: "VRS Garden Dhaba",
+  name: "ABC Restaurant",
   tagline: "Delicious Taste, Affordable Price",
+  phone: "9000000000",
+  address: "123 Demo Street, Demo City",
+  email: "contact@abcrestaurant.demo",
   gst: 5,
   packagingCharge: 15,
   deliveryFee: 30,
@@ -160,19 +163,19 @@ const INITIAL_ORDERS = [
     discountAmount: 50,
     discountCode: "WELCOME50",
     netTotal: 446,
-    customerMobile: "9876543210",
-    customerName: "Ramesh Kumar",
+    customerMobile: "9000000000",
+    customerName: "Demo Customer",
     deliveryAddress: {
-      houseNo: "Plot 42, 2nd Cross",
-      streetArea: "Anna Nagar Main Road",
-      landmark: "Opp. SBI Bank",
-      pincode: "636001",
+      houseNo: "123 Demo Street",
+      streetArea: "Food Park Main Road",
+      landmark: "Near Central Plaza",
+      pincode: "600001",
       addressType: "Home"
     },
     deliveryPartner: {
-      name: "Karthik R.",
-      phone: "9845213456",
-      vehicle: "Hero Splendor (TN-30-AZ-4421)",
+      name: "Demo Rider 1",
+      phone: "9000000001",
+      vehicle: "Bike (XX-00-AB-1234)",
       rating: 4.9
     },
     deliveryInstructions: "Leave at door, avoid calling",
@@ -196,10 +199,10 @@ const INITIAL_ORDERS = [
     discountAmount: 25,
     discountCode: "WELCOME10",
     netTotal: 236,
-    customerMobile: "9876543210",
-    customerName: "Ramesh Kumar",
+    customerMobile: "9000000000",
+    customerName: "Demo Customer",
     orderType: "Dine-in",
-    waiterName: "Murali",
+    waiterName: "Demo Waiter",
     paymentMethod: "UPI",
     notes: "Medium spicy",
     status: "Ready",
@@ -242,7 +245,15 @@ const App = () => {
   const [settings, setSettingsState] = useState(() => {
     const saved = localStorage.getItem("vrs_settings");
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+      try {
+        const parsed = JSON.parse(saved);
+        if (!parsed.name || parsed.name === "VRS Garden Dhaba") {
+          const migrated = { ...INITIAL_SETTINGS, ...parsed, name: "ABC Restaurant", phone: parsed.phone && parsed.phone !== "9876543210" ? parsed.phone : INITIAL_SETTINGS.phone, address: parsed.address || INITIAL_SETTINGS.address, email: parsed.email || INITIAL_SETTINGS.email };
+          localStorage.setItem("vrs_settings", JSON.stringify(migrated));
+          return migrated;
+        }
+        return parsed;
+      } catch (e) {}
     }
     localStorage.setItem("vrs_settings", JSON.stringify(INITIAL_SETTINGS));
     return INITIAL_SETTINGS;
@@ -254,7 +265,7 @@ const App = () => {
       try { return JSON.parse(saved); } catch (e) {}
     }
     const init = [
-      { id: "1", name: "Ramesh Kumar", mobile: "9876543210", email: "ramesh@gmail.com", totalSpend: 2450, totalVisits: 6, lastVisit: "2026-08-17T12:00:00.000Z", tier: "Silver", tags: ["VIP", "Regular"] }
+      { id: "1", name: "Demo Customer", mobile: "9000000000", email: "customer@abcrestaurant.demo", totalSpend: 2450, totalVisits: 6, lastVisit: "2026-08-17T12:00:00.000Z", tier: "Silver", tags: ["VIP", "Regular"] }
     ];
     localStorage.setItem("vrs_customers", JSON.stringify(init));
     return init;
@@ -943,7 +954,7 @@ const App = () => {
             <div className="hero-content">
               <div className="hero-top">
                 <ChefHat color="#E8621A" size={20} />
-                <span>Since 1998</span>
+                <span>Demo Kitchen</span>
               </div>
               <h1>{settings.name}</h1>
               <p>{settings.tagline}</p>
@@ -2022,7 +2033,7 @@ const UnifiedLogin = ({ onLogin, settings }) => {
           <ChefHat size={28} color="#EA580C" />
         </div>
         <h1 className="ulc-title">{settings.name}</h1>
-        <p className="ulc-tagline">{settings.tagline || "Fresh & Tasty Dhaba Cuisine"}</p>
+        <p className="ulc-tagline">{settings.tagline || "Fresh & Tasty Restaurant Menu"}</p>
 
         {/* Customer Entry */}
         <div className="ulc-customer-box">
@@ -2315,7 +2326,7 @@ const AdminDashboard = ({
   };
 
   const sendWhatsAppBill = (order) => {
-    const mob = order.customerMobile || "9876543210";
+    const mob = order.customerMobile || "9000000000";
     const cleanMob = mob.replace(/\D/g, '');
     const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
     

@@ -183,7 +183,7 @@ export const ReportsAnalytics = ({ orders = [], expenses = [], customers = [] })
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `VRS_Dhaba_${activeReportTab}_Report.csv`);
+    link.setAttribute('download', `ABC_Restaurant_${activeReportTab}_Report.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

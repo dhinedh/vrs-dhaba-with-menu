@@ -203,7 +203,7 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `VRS_Dhaba_Customers_${new Date().toISOString().slice(0,10)}.csv`);
+    link.setAttribute('download', `ABC_Restaurant_Customers_${new Date().toISOString().slice(0,10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -485,7 +485,7 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
                     <label>Mobile Number * (10 Digits)</label>
                     <input 
                       type="tel" 
-                      placeholder="e.g. 9876543210" 
+                      placeholder="e.g. 9000000000" 
                       value={formData.mobile} 
                       onChange={e => setFormData({...formData, mobile: e.target.value})} 
                       required 
@@ -498,7 +498,7 @@ export const CustomerCRM = ({ customers = [], orders = [], onSaveCustomer, onSen
                     <label>Email Address</label>
                     <input 
                       type="email" 
-                      placeholder="customer@gmail.com" 
+                      placeholder="customer@abcrestaurant.demo" 
                       value={formData.email} 
                       onChange={e => setFormData({...formData, email: e.target.value})} 
                     />

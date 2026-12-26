@@ -39,12 +39,12 @@ export const TakeawayManagement = ({ orders = [], onUpdateTakeawayStatus, onPrin
   };
 
   const sendWhatsAppPickupAlert = (ord) => {
-    const mob = ord.customerMobile || "9876543210";
+    const mob = ord.customerMobile || "9000000000";
     const cleanMob = mob.replace(/\D/g, '');
     const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
     
     const itemsList = ord.items ? ord.items.map(i => `${i.quantity}x ${i.name}`).join(', ') : '';
-    const msg = `📦 *${settings.name || 'VRS Dhaba'} - Parcel Ready for Pickup!*\n\nDear ${ord.customerName || 'Customer'},\nYour parcel *Token #${ord.tokenNumber || ord.id}* is packed and ready for pickup! 🥳\n\nItems: ${itemsList}\nTotal Payable: *₹${ord.netTotal || ord.total}*\n\nPlease show this Token #${ord.tokenNumber || ord.id} at counter for pickup. Thank you! 🙏`;
+    const msg = `📦 *${settings.name || 'ABC Restaurant'} - Parcel Ready for Pickup!*\n\nDear ${ord.customerName || 'Customer'},\nYour parcel *Token #${ord.tokenNumber || ord.id}* is packed and ready for pickup! 🥳\n\nItems: ${itemsList}\nTotal Payable: *₹${ord.netTotal || ord.total}*\n\nPlease show this Token #${ord.tokenNumber || ord.id} at counter for pickup. Thank you! 🙏`;
     
     const url = `https://wa.me/${formattedMob}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');

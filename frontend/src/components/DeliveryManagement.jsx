@@ -23,16 +23,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const DELIVERY_STAGES = [
   { id: 'Confirmed', label: '📥 New Orders', color: '#3B82F6', bg: '#EFF6FF', desc: 'Accepted & pending prep' },
-  { id: 'Kitchen', label: '👨‍🍳 Kitchen Preparing', color: '#EAB308', bg: '#FEFCE8', desc: 'Cooking in dhaba kitchen' },
+  { id: 'Kitchen', label: '👨‍🍳 Kitchen Preparing', color: '#EAB308', bg: '#FEFCE8', desc: 'Cooking in kitchen' },
   { id: 'Dispatched', label: '🛵 Out for Delivery', color: '#EC4899', bg: '#FDF2F8', desc: 'Rider on the road' },
   { id: 'Delivered', label: '✅ Delivered & Closed', color: '#22C55E', bg: '#F0FDF4', desc: 'Delivered to customer' }
 ];
 
 const PRESET_RIDERS = [
-  { name: "Karthik R.", phone: "9845213456", vehicle: "Hero Splendor (TN-30-AZ-4421)" },
-  { name: "Murugan S.", phone: "9786123450", vehicle: "Honda Activa (TN-30-BK-7890)" },
-  { name: "Suresh Kumar", phone: "9443210987", vehicle: "Bajaj Pulsar (TN-30-CD-1122)" },
-  { name: "In-House Delivery Staff", phone: "9876543210", vehicle: "Shop Bike" }
+  { name: "Demo Rider 1", phone: "9000000001", vehicle: "Bike (XX-00-AB-1234)" },
+  { name: "Demo Rider 2", phone: "9000000002", vehicle: "Scooter (XX-00-CD-5678)" },
+  { name: "Demo Rider 3", phone: "9000000003", vehicle: "Bike (XX-00-EF-9012)" },
+  { name: "In-House Delivery Staff", phone: "9000000000", vehicle: "Shop Bike" }
 ];
 
 export const DeliveryManagement = ({
@@ -131,7 +131,7 @@ export const DeliveryManagement = ({
 
   // WhatsApp Alert for Customer
   const sendWhatsAppDispatchAlert = (ord, partner) => {
-    const mob = ord.customerMobile || "9876543210";
+    const mob = ord.customerMobile || "9000000000";
     const cleanMob = mob.replace(/\D/g, '');
     const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
 
@@ -139,7 +139,7 @@ export const DeliveryManagement = ({
     const riderPhone = partner?.phone || ord.deliveryPartner?.phone || "";
     const itemsList = ord.items ? ord.items.map(i => `${i.quantity}x ${i.name}`).join(', ') : '';
 
-    const msg = `🛵 *${settings.name || 'VRS Dhaba'} - Order Out for Delivery!*\n\nDear ${ord.customerName || 'Customer'},\nYour hot dhaba order *#${ord.id}* is on the way! 🥳\n\n🛵 *Delivery Partner:* ${riderName} (${riderPhone})\n📍 *Delivering to:* ${ord.deliveryAddress?.houseNo || ''}, ${ord.deliveryAddress?.streetArea || ''}\n🥘 *Items:* ${itemsList}\n💰 *Amount to Pay:* ₹${ord.netTotal || ord.total} (${ord.paymentMethod || 'Cash'})\n\nThank you for choosing VRS Dhaba! Enjoy your meal! 🙏`;
+    const msg = `🛵 *${settings.name || 'ABC Restaurant'} - Order Out for Delivery!*\n\nDear ${ord.customerName || 'Customer'},\nYour hot order *#${ord.id}* is on the way! 🥳\n\n🛵 *Delivery Partner:* ${riderName} (${riderPhone})\n📍 *Delivering to:* ${ord.deliveryAddress?.houseNo || ''}, ${ord.deliveryAddress?.streetArea || ''}\n🥘 *Items:* ${itemsList}\n💰 *Amount to Pay:* ₹${ord.netTotal || ord.total} (${ord.paymentMethod || 'Cash'})\n\nThank you for choosing ${settings.name || 'ABC Restaurant'}! Enjoy your meal! 🙏`;
 
     const url = `https://wa.me/${formattedMob}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');

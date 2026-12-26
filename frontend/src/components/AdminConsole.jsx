@@ -214,9 +214,9 @@ export const AdminConsole = ({
       try { return JSON.parse(saved); } catch (e) {}
     }
     return [
-      { id: 'PO-881', supplier: 'Salem Poultry Traders', date: new Date().toISOString().split('T')[0], amount: 5700, status: 'Paid', items: '30kg Farm Chicken' },
-      { id: 'PO-882', supplier: 'Sri Krishna Dairy Farm', date: new Date().toISOString().split('T')[0], amount: 4800, status: 'Paid', items: '15kg Paneer, 5L Ghee' },
-      { id: 'PO-883', supplier: 'Omalur Veg Mandi', date: new Date().toISOString().split('T')[0], amount: 2450, status: 'Pending', items: 'Tomatoes, Onions, Ginger' }
+      { id: 'PO-881', supplier: 'Demo Poultry Traders', date: new Date().toISOString().split('T')[0], amount: 5700, status: 'Paid', items: '30kg Farm Chicken' },
+      { id: 'PO-882', supplier: 'Demo Dairy Farm', date: new Date().toISOString().split('T')[0], amount: 4800, status: 'Paid', items: '15kg Paneer, 5L Ghee' },
+      { id: 'PO-883', supplier: 'Demo Veg Mandi', date: new Date().toISOString().split('T')[0], amount: 2450, status: 'Pending', items: 'Tomatoes, Onions, Ginger' }
     ];
   });
 
@@ -231,11 +231,11 @@ export const AdminConsole = ({
       } catch (e) {}
     }
     return [
-      { id: 'STF-1', name: 'Murali K.', role: 'Admin', phone: '9845213456', shift: 'Full Day', tables: 'All Tables', status: 'Active', salary: 35000, salaryStatus: 'Paid', advancePaid: 0, salaryPaidDate: '2026-11-01' },
-      { id: 'STF-2', name: 'Ravi Kumar', role: 'Head Chef', phone: '9443210987', shift: 'Morning & Evening', tables: 'Tandoor & Gravy', status: 'Active', salary: 28000, salaryStatus: 'Paid', advancePaid: 1000, salaryPaidDate: '2026-11-01' },
-      { id: 'STF-3', name: 'Suresh S.', role: 'Senior Waiter', phone: '9786123450', shift: 'Lunch & Dinner', tables: 'T-1 to T-6', status: 'Active', salary: 16000, salaryStatus: 'Pending', advancePaid: 1500, salaryPaidDate: '' },
-      { id: 'STF-4', name: 'Manikandan P.', role: 'Waiter', phone: '9600123984', shift: 'Dinner Shift', tables: 'T-7 to T-14', status: 'Active', salary: 14000, salaryStatus: 'Pending', advancePaid: 500, salaryPaidDate: '' },
-      { id: 'STF-5', name: 'Dinesh V.', role: 'Delivery Partner', phone: '9894123001', shift: 'On Call', tables: 'Online Deliveries', status: 'Active', salary: 15000, salaryStatus: 'Paid', advancePaid: 0, salaryPaidDate: '2026-11-02' }
+      { id: 'STF-1', name: 'Demo Admin', role: 'Admin', phone: '9000000000', shift: 'Full Day', tables: 'All Tables', status: 'Active', salary: 35000, salaryStatus: 'Paid', advancePaid: 0, salaryPaidDate: '2026-11-01' },
+      { id: 'STF-2', name: 'Demo Chef', role: 'Head Chef', phone: '9000000001', shift: 'Morning & Evening', tables: 'Tandoor & Gravy', status: 'Active', salary: 28000, salaryStatus: 'Paid', advancePaid: 1000, salaryPaidDate: '2026-11-01' },
+      { id: 'STF-3', name: 'Demo Waiter 1', role: 'Senior Waiter', phone: '9000000002', shift: 'Lunch & Dinner', tables: 'T-1 to T-6', status: 'Active', salary: 16000, salaryStatus: 'Pending', advancePaid: 1500, salaryPaidDate: '' },
+      { id: 'STF-4', name: 'Demo Waiter 2', role: 'Waiter', phone: '9000000003', shift: 'Dinner Shift', tables: 'T-7 to T-14', status: 'Active', salary: 14000, salaryStatus: 'Pending', advancePaid: 500, salaryPaidDate: '' },
+      { id: 'STF-5', name: 'Demo Rider', role: 'Delivery Partner', phone: '9000000004', shift: 'On Call', tables: 'Online Deliveries', status: 'Active', salary: 15000, salaryStatus: 'Paid', advancePaid: 0, salaryPaidDate: '2026-11-02' }
     ];
   });
 
@@ -370,7 +370,7 @@ export const AdminConsole = ({
 
   // WhatsApp Bill Dispatch
   const sendWhatsAppBill = (order) => {
-    const mob = order.customerMobile || "9876543210";
+    const mob = order.customerMobile || "9000000000";
     const cleanMob = mob.replace(/\D/g, '');
     const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
 
@@ -503,7 +503,7 @@ export const AdminConsole = ({
       discountAmount: Number(billDiscount || 0),
       netTotal: billNetTotal,
       customerName: billCustomerName.trim() || `Table ${billTableNo} Guest`,
-      customerMobile: billCustomerMobile.trim() || "9876543210",
+      customerMobile: billCustomerMobile.trim() || "9000000000",
       paymentMethod: billPayMethod,
       paymentStatus: 'Paid',
       status: 'Billed',
@@ -788,7 +788,7 @@ export const AdminConsole = ({
                     <UtensilsCrossed size={18} color="#FFFFFF" />
                   </div>
                   <div>
-                    <h3 className="asd-title">{settings.name || "VRS Garden Dhaba"}</h3>
+                    <h3 className="asd-title">{settings.name || "ABC Restaurant"}</h3>
                     <span className="asd-subcount">All 16 Modules</span>
                   </div>
                 </div>
@@ -992,7 +992,7 @@ export const AdminConsole = ({
             <UtensilsCrossed size={18} color="#EA580C" />
           </div>
           <div className="atb-brand-text">
-            <h1 className="atb-brand-name">{settings.name || "VRS Garden Dhaba"}</h1>
+            <h1 className="atb-brand-name">{settings.name || "ABC Restaurant"}</h1>
             <span className="atb-portal-subtitle">Smart Restaurant Management ERP</span>
           </div>
         </div>
@@ -1557,7 +1557,7 @@ export const AdminConsole = ({
                         maxLength={10}
                         value={billCustomerMobile} 
                         onChange={e => setBillCustomerMobile(e.target.value)}
-                        placeholder="9876543210" 
+                        placeholder="9000000000" 
                       />
                     </div>
                   </div>
@@ -2140,7 +2140,7 @@ export const AdminConsole = ({
                       const name = prompt("Enter Dish Name:");
                       if (!name) return;
                       const price = parseInt(prompt("Enter Dish Price (₹):") || "100");
-                      const category = prompt("Enter Category (e.g. Roti Varieties, Chicken Gravy):") || "Dhaba Specials";
+                      const category = prompt("Enter Category (e.g. Roti Varieties, Chicken Gravy):") || "Chef Specials";
                       const veg = confirm("Is this dish Pure Veg? (OK = Veg, Cancel = Non-Veg)");
                       const newItem = {
                         id: String(Date.now()),
@@ -2375,7 +2375,7 @@ export const AdminConsole = ({
                         const name = prompt("Enter Staff Name:");
                         if (!name) return;
                         const role = prompt("Role (Waiter / Chef / Cashier):") || "Waiter";
-                        const phone = prompt("Mobile Number:") || "9876543210";
+                        const phone = prompt("Mobile Number:") || "9000000000";
                         const sal = Number(prompt("Monthly Salary (₹):") || 15000);
                         setStaffList([
                           ...staffList,
@@ -2532,11 +2532,11 @@ export const AdminConsole = ({
                   const cleanMob = String(cust.mobile || '').replace(/\D/g, '');
                   const formattedMob = cleanMob.length === 10 ? `91${cleanMob}` : cleanMob;
                   if (!formattedMob) return;
-                  const shop = settings.name || 'VRS Garden Dhaba';
+                  const shop = settings.name || 'ABC Restaurant';
                   const templates = {
                     WELCOME: `Hello ${cust.name || 'Guest'}! 🙏 Thank you for dining with *${shop}*. We hope you enjoyed your meal!`,
                     THANK_YOU: `Thank you ${cust.name || 'Guest'} for visiting *${shop}*! 🙏 Looking forward to serving you again soon.`,
-                    OFFERS: `Hi ${cust.name || 'Guest'}! 🏷️ Special offers are live at *${shop}* this week. Visit us for delicious dhaba specials!`,
+                    OFFERS: `Hi ${cust.name || 'Guest'}! 🏷️ Special offers are live at *${shop}* this week. Visit us for delicious restaurant specials!`,
                     BIRTHDAY: `🎂 Happy Birthday ${cust.name || 'Guest'}! Celebrate with a special meal at *${shop}*!`,
                     RE_ENGAGE: `We miss you at *${shop}*, ${cust.name || 'Guest'}! 🍛 Drop by soon for freshly prepared dishes.`
                   };
@@ -2603,8 +2603,17 @@ export const AdminConsole = ({
                       <label>Helpline Phone</label>
                       <input 
                         type="tel" 
-                        value={settings.phone || '9876543210'} 
+                        value={settings.phone || '9000000000'} 
                         onChange={e => setSettings({ ...settings, phone: e.target.value })} 
+                      />
+                    </div>
+
+                    <div className="sfg-field sfg-span-2">
+                      <label>Restaurant Address</label>
+                      <input 
+                        type="text" 
+                        value={settings.address || '123 Demo Street, Demo City'} 
+                        onChange={e => setSettings({ ...settings, address: e.target.value })} 
                       />
                     </div>
 
@@ -2778,8 +2787,9 @@ export const AdminConsole = ({
                     </div>
 
                     <div className="acp-list">
-                      <div className="acp-row"><span>Username</span><strong>admin</strong></div>
-                      <div className="acp-row"><span>Location</span><strong>Salem Highway Campus</strong></div>
+                      <div className="acp-row"><span>Restaurant</span><strong>{settings.name || 'ABC Restaurant'}</strong></div>
+                      <div className="acp-row"><span>Phone</span><strong>{settings.phone || '+91 90000 00000'}</strong></div>
+                      <div className="acp-row"><span>Location</span><strong>{settings.address || '123 Demo Street, Demo City'}</strong></div>
                       <div className="acp-row"><span>GSTIN</span><strong>33AAAAA0000A1Z5</strong></div>
                       <div className="acp-row"><span>Terminal</span><strong style={{ color: '#16A34A' }}>Online • POS #01</strong></div>
                     </div>
@@ -2840,7 +2850,7 @@ export const AdminConsole = ({
                       onClick={() => {
                         const backupData = {
                           exportedAt: new Date().toISOString(),
-                          version: "VRS_ERP_2026",
+                          version: "ABC_ERP_2026",
                           settings,
                           orders,
                           menu,
@@ -2854,7 +2864,7 @@ export const AdminConsole = ({
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = `VRS_Dhaba_Full_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+                        a.download = `ABC_Restaurant_Full_Backup_${new Date().toISOString().slice(0, 10)}.json`;
                         a.click();
                         alert("✅ Complete ERP data backup snapshot exported successfully!");
                       }}

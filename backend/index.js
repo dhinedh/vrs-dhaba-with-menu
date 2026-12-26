@@ -68,7 +68,7 @@ ensureDbConnected();
 app.get('/', (req, res) => {
   res.json({
     ok: true,
-    service: 'VRS Garden Dhaba Backend API',
+    service: 'ABC Restaurant Backend API',
     dbConnected: mongoose.connection.readyState === 1
   });
 });
@@ -77,7 +77,7 @@ app.get('/api/health', async (req, res) => {
   await ensureDbConnected();
   res.json({
     ok: true,
-    service: 'VRS Garden Dhaba Backend API',
+    service: 'ABC Restaurant Backend API',
     dbConnected: mongoose.connection.readyState === 1,
     ...(mongoose.connection.readyState !== 1 && lastDbError ? { dbError: lastDbError } : {})
   });
@@ -175,8 +175,10 @@ const orderSchema = new mongoose.Schema({
 });
 
 const settingsSchema = new mongoose.Schema({
-  name: { type: String, default: "VRS Garden Dhaba" },
+  name: { type: String, default: "ABC Restaurant" },
   tagline: { type: String, default: "Fresh & Tasty" },
+  phone: { type: String, default: "9000000000" },
+  address: { type: String, default: "123 Demo Street, Demo City" },
   gst: { type: Number, default: 5 },
   packagingCharge: { type: Number, default: 15 },
   deliveryFee: { type: Number, default: 30 },
@@ -427,7 +429,7 @@ app.get('/api/settings', async (req, res) => {
     }
     res.json(settings);
   } catch (err) { 
-    res.json({ name: "VRS Garden Dhaba", tagline: "Fresh & Tasty", gst: 5 });
+    res.json({ name: "ABC Restaurant", tagline: "Fresh & Tasty", phone: "9000000000", address: "123 Demo Street, Demo City", gst: 5 });
   }
 });
 
