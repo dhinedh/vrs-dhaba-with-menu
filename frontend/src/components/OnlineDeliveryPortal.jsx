@@ -4,7 +4,8 @@ import {
   Bell,
   SlidersHorizontal,
   ArrowLeft, 
-  ShoppingBag, 
+  ShoppingBag,
+  ShoppingCart, 
   Plus, 
   Minus, 
   Heart,
@@ -963,7 +964,7 @@ export const OnlineDeliveryPortal = ({
         </div>
         <div className="ddn-tabs">
           <button type="button" className={activeTab === "Home" ? "active" : ""} onClick={() => setActiveTab("Home")}>
-            <Home size={15} /> Home
+            <HomeIcon size={15} /> Home
           </button>
           <button type="button" className={activeTab === "Offers" ? "active" : ""} onClick={() => setActiveTab("Offers")}>
             <Tag size={15} /> Offers
@@ -977,9 +978,9 @@ export const OnlineDeliveryPortal = ({
           <button type="button" className={activeTab === "Account" ? "active" : ""} onClick={() => setActiveTab("Account")}>
             <User size={15} /> Account
           </button>
-          {cartCount > 0 && (
+          {cartItemCount > 0 && (
             <button type="button" className={activeTab === "Cart" ? "active ddn-cart-btn" : "ddn-cart-btn"} onClick={() => setActiveTab("Cart")}>
-              <ShoppingCart size={15} /> Cart ({cartCount})
+              <ShoppingCart size={15} /> Cart ({cartItemCount})
             </button>
           )}
         </div>
