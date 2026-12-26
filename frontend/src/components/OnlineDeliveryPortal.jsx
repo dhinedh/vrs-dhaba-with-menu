@@ -37,6 +37,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import heroBg from '../assets/hero-bg.png';
 
 // Verified food photography URLs (Wikimedia Commons authentic Indian dishes + Unsplash CDN fallbacks)
 const IMG_CDN = {
@@ -1002,9 +1003,13 @@ export const OnlineDeliveryPortal = ({
             {/* Top 55% Crisp Chicken Wings Image */}
             <div className="wso-image-wrapper">
               <img 
-                src="https://images.unsplash.com/photo-1527477378698-479760449f67?w=800&auto=format&fit=crop&q=80" 
-                alt="Delicious glazed crispy chicken wings"
+                src="https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=900&auto=format&fit=crop&q=80" 
+                alt="Delicious glazed crispy chicken"
                 className="wso-chicken-wings-hero-img"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = heroBg;
+                }}
               />
               <div className="wso-bottom-gradient-fade" />
             </div>
