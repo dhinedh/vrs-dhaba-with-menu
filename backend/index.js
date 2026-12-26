@@ -30,18 +30,19 @@ async function ensureDbConnected() {
     lastDbError = 'MONGODB_URI is not set';
     return null;
   }
-  if (Date.now() - lastDbAttemptFailedAt < 15000 && cachedConn === null) {
+  if (Date.now() - lastDbAttemptFailedAt < 2000 && cachedConn === null) {
     return null;
   }
   if (!cachedConn) {
     cachedConn = mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 4000
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000
     }).catch(async err => {
       // On local Windows setups whose router DNS refuses UDP SRV queries, fall back to public DNS and retry once
       if (!process.env.VERCEL && err && typeof err.message === 'string' && err.message.includes('querySrv')) {
         try {
           dns.setServers(['8.8.8.8', '1.1.1.1']);
-          return await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+          return await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, connectTimeoutMS: 10000 });
         } catch (retryErr) {
           throw retryErr;
         }
@@ -63,9 +64,8 @@ async function ensureDbConnected() {
   return mongoose.connection;
 }
 
-ensureDbConnected();
-
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
+  await ensureDbConnected();
   res.json({
     ok: true,
     service: 'ABC Restaurant Backend API',
