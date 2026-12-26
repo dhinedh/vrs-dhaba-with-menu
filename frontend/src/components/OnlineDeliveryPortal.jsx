@@ -4676,6 +4676,97 @@ export const OnlineDeliveryPortal = ({
           margin-top: 10px;
           box-shadow: 0 8px 20px rgba(255, 46, 99, 0.35);
         }
+
+        /* Desktop & Tablet ("System") Layout — Preserves <768px Mobile UI */
+        @media (min-width: 768px) {
+          .pink-theme-app-container {
+            max-width: 1200px;
+            box-shadow: none;
+            background: #F8FAFC;
+            padding-bottom: 110px;
+          }
+          .pink-top-header {
+            padding: 16px 24px 10px;
+          }
+          .screen-home-view,
+          .screen-offers-view,
+          .screen-menu-view,
+          .screen-orders-view,
+          .screen-account-view {
+            padding: 10px 24px 28px;
+          }
+          .screen-cart-order-details {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 12px 24px 28px;
+          }
+          .special-deal-banner-card {
+            padding: 26px 32px;
+          }
+          .menu-items-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+          }
+          .menu-grid-item .ddc-img-holder {
+            height: 136px;
+          }
+          .deal-orders-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+          }
+          .past-orders-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+          .pink-floating-cart-pill {
+            bottom: 86px;
+            max-width: 520px;
+          }
+          .pink-bottom-downbar {
+            max-width: 560px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            border: 1px solid #E2E8F0;
+            padding: 8px 18px 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+          }
+          .modal-backdrop-address {
+            align-items: center;
+            padding: 24px;
+          }
+          .address-sheet-card {
+            border-radius: 24px;
+            max-height: 86vh;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+          }
+          .combo-screen-fullscreen-modal {
+            top: 24px;
+            bottom: 92px;
+            max-width: 540px;
+            border-radius: 24px;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28), 0 0 0 9999px rgba(15, 23, 42, 0.45);
+          }
+          .welcome-splash-overlay {
+            top: 32px;
+            bottom: 32px;
+            max-width: 500px;
+            border-radius: 28px;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25), 0 0 0 9999px rgba(15, 23, 42, 0.45);
+          }
+        }
+
+        @media (min-width: 1100px) {
+          .menu-items-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+          }
+          .deal-orders-list {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+          }
+        }
       `}</style>
     </div>
   );

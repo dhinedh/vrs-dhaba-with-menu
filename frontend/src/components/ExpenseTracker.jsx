@@ -216,6 +216,7 @@ export const ExpenseTracker = ({ expenses = INITIAL_EXPENSES, onAddExpense, onDe
         .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
         .btn-sec { background: #F1F5F9; border: none; padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 0.82rem; color: #475569; cursor: pointer; }
         .btn-pri { background: #E8621A; color: white; border: none; padding: 9px 18px; border-radius: 9px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
+        @media (min-width: 768px) { .expense-items-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
       `}</style>
     </div>
   );

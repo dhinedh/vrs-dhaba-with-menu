@@ -758,10 +758,203 @@ export const AdminConsole = ({
     );
   }, [erpModules, sidebarSearch]);
 
+  const sidebarInnerContent = (
+    <>
+      {/* Sidebar Header */}
+      <div className="asd-header">
+        <div className="asd-brand-info">
+          <div className="asd-logo-bubble">
+            <UtensilsCrossed size={18} color="#FFFFFF" />
+          </div>
+          <div>
+            <h3 className="asd-title">{settings.name || "ABC Restaurant"}</h3>
+            <span className="asd-subcount">All 16 Modules</span>
+          </div>
+        </div>
+
+        <button 
+          type="button"
+          className="asd-close-btn"
+          onClick={() => setIsSidebarOpen(false)}
+          title="Close Sidebar"
+        >
+          <X size={17} />
+        </button>
+      </div>
+
+      {/* Search Box inside Sidebar */}
+      <div className="asd-search-box">
+        <Search size={15} color="#94A3B8" />
+        <input 
+          type="text" 
+          placeholder="Search pages..."
+          value={sidebarSearch}
+          onChange={e => setSidebarSearch(e.target.value)}
+        />
+        {sidebarSearch && (
+          <button type="button" className="asd-clear-search" onClick={() => setSidebarSearch('')}>
+            <X size={14} />
+          </button>
+        )}
+      </div>
+
+      {/* Quick Jump Shortcuts (Single 4-Col Row) */}
+      <div className="asd-quick-shortcuts">
+        <button 
+          type="button"
+          className="asd-qs-btn salary"
+          onClick={() => {
+            setActiveDownTab('menu');
+            setMenuSubTab('staff');
+            setStaffSubTab('salary');
+            setIsSidebarOpen(false);
+          }}
+        >
+          <DollarSign size={12} />
+          <span>Salary</span>
+        </button>
+        <button 
+          type="button"
+          className="asd-qs-btn"
+          onClick={() => {
+            setActiveDownTab('order');
+            setOrderSubTab('all-orders');
+            setIsSidebarOpen(false);
+          }}
+        >
+          <ShoppingBag size={12} />
+          <span>Orders</span>
+        </button>
+        <button 
+          type="button"
+          className="asd-qs-btn"
+          onClick={() => {
+            setActiveDownTab('billing');
+            setBillingSubTab('bills');
+            setIsSidebarOpen(false);
+          }}
+        >
+          <Receipt size={12} />
+          <span>Bills</span>
+        </button>
+        <button 
+          type="button"
+          className="asd-qs-btn"
+          onClick={() => {
+            setActiveDownTab('menu');
+            setMenuSubTab('menu-items');
+            setIsSidebarOpen(false);
+          }}
+        >
+          <UtensilsCrossed size={12} />
+          <span>Menu</span>
+        </button>
+      </div>
+
+      {/* Modules List */}
+      <div className="asd-modules-list">
+        {filteredModules.map(mod => {
+          const Icon = mod.icon;
+          const isExpanded = expandedSidebarModule === mod.id;
+          return (
+            <div key={mod.id} className="asd-module-group">
+              <div 
+                className={`asd-module-row ${mod.isActive ? 'active' : ''}`}
+                onClick={() => {
+                  if (mod.subItems && mod.subItems.length > 0 && !sidebarSearch) {
+                    setExpandedSidebarModule(prev => prev === mod.id ? null : mod.id);
+                  }
+                  mod.action();
+                }}
+              >
+                <div className="asd-mr-left">
+                  <div className="asd-module-icon-wrap">
+                    <Icon size={16} />
+                  </div>
+                  <div className="asd-module-text">
+                    <strong className="asd-module-name">{mod.name}</strong>
+                  </div>
+                </div>
+
+                <div className="asd-mr-right">
+                  {mod.badge && (
+                    <span className={`asd-pill-badge ${mod.badgeType || 'primary'}`}>
+                      {mod.badge}
+                    </span>
+                  )}
+                  <button 
+                    type="button"
+                    className="asd-expand-toggle-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedSidebarModule(prev => prev === mod.id ? null : mod.id);
+                    }}
+                  >
+                    <ChevronRight 
+                      size={15} 
+                      className={`asd-chevron ${isExpanded || sidebarSearch ? 'rotated' : ''}`} 
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* Sub-items dropdown */}
+              <AnimatePresence>
+                {(isExpanded || (sidebarSearch && mod.subItems?.some(s => s.toLowerCase().includes(sidebarSearch.toLowerCase())))) && (
+                  <motion.div 
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="asd-subitems-tray"
+                  >
+                    {mod.subItems?.map((sub, sIdx) => (
+                      <button 
+                        key={sIdx}
+                        className="asd-subitem-link"
+                        onClick={() => mod.action(sub)}
+                      >
+                        <span className="asd-sub-bullet">•</span>
+                        <span>{sub}</span>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Sidebar Footer */}
+      <div className="asd-footer">
+        <div className="asd-user-badge">
+          <div className="asd-user-dot" />
+          <span>Admin Online</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {onSwitchRole && (
+            <button
+              type="button"
+              className="asd-footer-kitchen"
+              onClick={() => { setIsSidebarOpen(false); onSwitchRole('kitchen'); }}
+            >
+              <ChefHat size={14} />
+              <span>Kitchen</span>
+            </button>
+          )}
+          <button className="asd-footer-logout" onClick={() => { setIsSidebarOpen(false); if (onLogout) onLogout(); }}>
+            <LogOut size={15} />
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="admin-console-layout">
       {/* ========================================================= */}
-      {/* 🧭 SLIDE-IN ERP MODULES SIDEBAR DRAWER (16 MODULES) */}
+      {/* 🧭 SLIDE-IN ERP MODULES SIDEBAR DRAWER (16 MODULES - Mobile) */}
       {/* ========================================================= */}
       <AnimatePresence>
         {isSidebarOpen && (
@@ -781,194 +974,7 @@ export const AdminConsole = ({
               transition={{ type: 'spring', damping: 26, stiffness: 260 }}
               onClick={e => e.stopPropagation()}
             >
-              {/* Sidebar Header */}
-              <div className="asd-header">
-                <div className="asd-brand-info">
-                  <div className="asd-logo-bubble">
-                    <UtensilsCrossed size={18} color="#FFFFFF" />
-                  </div>
-                  <div>
-                    <h3 className="asd-title">{settings.name || "ABC Restaurant"}</h3>
-                    <span className="asd-subcount">All 16 Modules</span>
-                  </div>
-                </div>
-
-                <button 
-                  type="button"
-                  className="asd-close-btn"
-                  onClick={() => setIsSidebarOpen(false)}
-                  title="Close Sidebar"
-                >
-                  <X size={17} />
-                </button>
-              </div>
-
-              {/* Search Box inside Sidebar */}
-              <div className="asd-search-box">
-                <Search size={15} color="#94A3B8" />
-                <input 
-                  type="text" 
-                  placeholder="Search pages..."
-                  value={sidebarSearch}
-                  onChange={e => setSidebarSearch(e.target.value)}
-                />
-                {sidebarSearch && (
-                  <button type="button" className="asd-clear-search" onClick={() => setSidebarSearch('')}>
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              {/* Quick Jump Shortcuts (Single 4-Col Row) */}
-              <div className="asd-quick-shortcuts">
-                <button 
-                  type="button"
-                  className="asd-qs-btn salary"
-                  onClick={() => {
-                    setActiveDownTab('menu');
-                    setMenuSubTab('staff');
-                    setStaffSubTab('salary');
-                    setIsSidebarOpen(false);
-                  }}
-                >
-                  <DollarSign size={12} />
-                  <span>Salary</span>
-                </button>
-                <button 
-                  type="button"
-                  className="asd-qs-btn"
-                  onClick={() => {
-                    setActiveDownTab('order');
-                    setOrderSubTab('all-orders');
-                    setIsSidebarOpen(false);
-                  }}
-                >
-                  <ShoppingBag size={12} />
-                  <span>Orders</span>
-                </button>
-                <button 
-                  type="button"
-                  className="asd-qs-btn"
-                  onClick={() => {
-                    setActiveDownTab('billing');
-                    setBillingSubTab('bills');
-                    setIsSidebarOpen(false);
-                  }}
-                >
-                  <Receipt size={12} />
-                  <span>Bills</span>
-                </button>
-                <button 
-                  type="button"
-                  className="asd-qs-btn"
-                  onClick={() => {
-                    setActiveDownTab('menu');
-                    setMenuSubTab('menu-items');
-                    setIsSidebarOpen(false);
-                  }}
-                >
-                  <UtensilsCrossed size={12} />
-                  <span>Menu</span>
-                </button>
-              </div>
-
-              {/* Modules List */}
-              <div className="asd-modules-list">
-                {filteredModules.map(mod => {
-                  const Icon = mod.icon;
-                  const isExpanded = expandedSidebarModule === mod.id;
-                  return (
-                    <div key={mod.id} className="asd-module-group">
-                      <div 
-                        className={`asd-module-row ${mod.isActive ? 'active' : ''}`}
-                        onClick={() => {
-                          if (mod.subItems && mod.subItems.length > 0 && !sidebarSearch) {
-                            setExpandedSidebarModule(prev => prev === mod.id ? null : mod.id);
-                          }
-                          mod.action();
-                        }}
-                      >
-                        <div className="asd-mr-left">
-                          <div className="asd-module-icon-wrap">
-                            <Icon size={16} />
-                          </div>
-                          <div className="asd-module-text">
-                            <strong className="asd-module-name">{mod.name}</strong>
-                          </div>
-                        </div>
-
-                        <div className="asd-mr-right">
-                          {mod.badge && (
-                            <span className={`asd-pill-badge ${mod.badgeType || 'primary'}`}>
-                              {mod.badge}
-                            </span>
-                          )}
-                          <button 
-                            type="button"
-                            className="asd-expand-toggle-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedSidebarModule(prev => prev === mod.id ? null : mod.id);
-                            }}
-                          >
-                            <ChevronRight 
-                              size={15} 
-                              className={`asd-chevron ${isExpanded || sidebarSearch ? 'rotated' : ''}`} 
-                            />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Sub-items dropdown */}
-                      <AnimatePresence>
-                        {(isExpanded || (sidebarSearch && mod.subItems?.some(s => s.toLowerCase().includes(sidebarSearch.toLowerCase())))) && (
-                          <motion.div 
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="asd-subitems-tray"
-                          >
-                            {mod.subItems?.map((sub, sIdx) => (
-                              <button 
-                                key={sIdx}
-                                className="asd-subitem-link"
-                                onClick={() => mod.action(sub)}
-                              >
-                                <span className="asd-sub-bullet">•</span>
-                                <span>{sub}</span>
-                              </button>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Sidebar Footer */}
-              <div className="asd-footer">
-                <div className="asd-user-badge">
-                  <div className="asd-user-dot" />
-                  <span>Admin Online</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {onSwitchRole && (
-                    <button
-                      type="button"
-                      className="asd-footer-kitchen"
-                      onClick={() => { setIsSidebarOpen(false); onSwitchRole('kitchen'); }}
-                    >
-                      <ChefHat size={14} />
-                      <span>Kitchen</span>
-                    </button>
-                  )}
-                  <button className="asd-footer-logout" onClick={() => { setIsSidebarOpen(false); if (onLogout) onLogout(); }}>
-                    <LogOut size={15} />
-                    <span>Logout</span>
-                  </button>
-                </div>
-              </div>
+              {sidebarInnerContent}
             </motion.aside>
           </motion.div>
         )}
@@ -1048,9 +1054,13 @@ export const AdminConsole = ({
       </header>
 
       {/* ========================================================= */}
-      {/* 🖥️ MAIN CONTENT CONTAINER */}
+      {/* 🖥️ DESKTOP SIDEBAR + MAIN CONTENT SHELL */}
       {/* ========================================================= */}
-      <main className="admin-main-viewport">
+      <div className="admin-body-shell">
+        <aside className="admin-desktop-sidebar" aria-label="Desktop ERP Sidebar">
+          {sidebarInnerContent}
+        </aside>
+        <main className="admin-main-viewport">
         {/* ========================================================= */}
         {/* TAB 1: 🏠 HOME (01. Dashboard, 14. Notifications, 16. Account) */}
         {/* ========================================================= */}
@@ -2877,7 +2887,8 @@ export const AdminConsole = ({
             )}
           </div>
         )}
-      </main>
+        </main>
+      </div>
 
       {/* ========================================================= */}
       {/* 📱 FIXED BOTTOM DOWNBAR NAVIGATION (Home, Order, Billing, Report, Menu) */}
@@ -5914,6 +5925,88 @@ export const AdminConsole = ({
           background: #16A34A;
           color: #FFFFFF;
           cursor: default;
+        }
+
+        /* Desktop Sidebar Hidden on Mobile/Tablet */
+        .admin-desktop-sidebar {
+          display: none;
+        }
+
+        /* ========================================================= */
+        /* 💻 DESKTOP & TABLET ("SYSTEM") LAYOUT — MOBILE UNTOUCHED */
+        /* ========================================================= */
+        @media (min-width: 768px) {
+          .admin-console-layout {
+            padding-bottom: 108px;
+          }
+          .admin-bottom-downbar {
+            max-width: 580px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            border: 1px solid #E2E8F0;
+            padding: 8px 16px 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+          }
+          .recent-orders-stream,
+          .bill-cards-list,
+          .salary-cards-list,
+          .alerts-stream-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+          }
+          .pay-method-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+          }
+          .ep-items-grid {
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 12px;
+          }
+          .settings-editor-box {
+            max-width: 860px;
+            padding: 22px 24px;
+          }
+        }
+
+        @media (min-width: 1024px) {
+          .atb-sidebar-toggle-btn,
+          .admin-sidebar-backdrop {
+            display: none !important;
+          }
+          .admin-body-shell {
+            display: flex;
+            align-items: flex-start;
+            width: 100%;
+            max-width: 1680px;
+            margin: 0 auto;
+          }
+          .admin-desktop-sidebar {
+            display: flex;
+            flex-direction: column;
+            width: 268px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 63px;
+            height: calc(100vh - 63px);
+            background: #FFFFFF;
+            border-right: 1px solid #E2E8F0;
+            overflow: hidden;
+          }
+          .admin-desktop-sidebar .asd-close-btn {
+            display: none;
+          }
+          .admin-main-viewport {
+            flex: 1;
+            min-width: 0;
+            max-width: none;
+            padding: 22px 28px 110px;
+          }
+          .admin-bottom-downbar {
+            left: 268px;
+            right: 0;
+          }
         }
       `}</style>
     </div>

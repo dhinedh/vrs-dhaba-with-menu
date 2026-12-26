@@ -642,6 +642,33 @@ export const KitchenConsole = ({
           gap: 4px;
           cursor: pointer;
         }
+
+        /* Desktop & Tablet ("System") Layout — Preserves <768px Mobile UI */
+        @media (min-width: 768px) {
+          .kds-top-bar {
+            padding: 12px 28px;
+          }
+          .kds-filter-bar {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+            padding: 12px 28px;
+          }
+          .kds-filter-pill {
+            padding: 8px 18px;
+            font-size: 0.82rem;
+          }
+          .kds-tickets-area {
+            padding: 20px 28px;
+            max-width: 1520px;
+            width: 100%;
+            margin: 0 auto;
+          }
+          .kds-grid {
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 16px;
+          }
+        }
       `}</style>
     </div>
   );

@@ -1973,6 +1973,38 @@ const App = () => {
         .success-modal { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 15px; }
         .token-success-badge { background: #FEF3C7; color: #B45309; padding: 6px 18px; border-radius: 50px; font-weight: 900; font-size: 1.1rem; }
         .order-id-badge { background: #F0F7F0; color: #2e7d32; padding: 8px 20px; border-radius: 50px; font-weight: 800; font-size: 1.2rem; }
+
+        /* Desktop & Tablet ("System") Layout — Preserves <768px Mobile UI */
+        @media (min-width: 768px) {
+          .waiter-portal { padding-bottom: 108px; background: #F8FAFC; min-height: 100vh; }
+          .waiter-top-bar { padding: 12px 28px; }
+          .hero { max-width: 1200px; margin: 0 auto; height: 210px; border-radius: 0 0 24px 24px; padding: 24px 28px; }
+          .hero h1 { font-size: 1.85rem; }
+          .header-actions,
+          .customer-assistance-bar { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+          .header-actions { padding-top: 12px; padding-bottom: 10px; gap: 10px; }
+          .customer-assistance-bar { padding-bottom: 12px; max-width: 560px; }
+          .category-select { max-width: 210px; }
+          .delivery-promo-switch-banner { max-width: 1152px; margin: 14px auto; padding: 12px 18px; }
+          .menu-section,
+          .active-orders-section,
+          .waiter-subview-pad { max-width: 1200px; margin: 0 auto; padding: 18px 24px 120px !important; }
+          .menu-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+          .menu-card { margin-bottom: 0; height: 100%; padding: 12px 14px; }
+          .order-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+          .order-list .order-card { margin-bottom: 0 !important; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+          .floating-cart { max-width: 520px; left: 0; right: 0; margin: 0 auto; bottom: 86px; }
+          .bottom-nav { max-width: 560px; left: 0; right: 0; margin: 0 auto 14px; border-radius: 18px; border: 1px solid #E2E8F0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1); padding: 8px 16px; }
+          .modal-bg,
+          .cart-overlay { justify-content: center; align-items: center; padding: 24px; }
+          .sheet,
+          .cart-sheet { max-width: 540px; border-radius: 24px; max-height: 85vh; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); }
+          .sheet-bar { display: none; }
+        }
+        @media (min-width: 1120px) {
+          .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+          .order-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        }
       `}</style>
     </div>
   );
