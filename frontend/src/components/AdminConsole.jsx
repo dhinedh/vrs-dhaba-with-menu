@@ -1003,51 +1003,6 @@ export const AdminConsole = ({
           </div>
         </div>
 
-        {/* Desktop Top Navigation Pills (>=1024px replaces mobile bottom bar) */}
-        <nav className="atb-desktop-nav" aria-label="Primary Desktop Navigation">
-          <button
-            type="button"
-            className={`atb-dnav-btn ${activeDownTab === 'home' ? 'active' : ''}`}
-            onClick={() => setActiveDownTab('home')}
-          >
-            <HomeIcon size={15} />
-            <span>Home</span>
-          </button>
-          <button
-            type="button"
-            className={`atb-dnav-btn ${activeDownTab === 'order' ? 'active' : ''}`}
-            onClick={() => { setActiveDownTab('order'); setOrderSubTab('all-orders'); }}
-          >
-            <ShoppingBag size={15} />
-            <span>Order</span>
-            {activeOrdersCount > 0 && <span className="atb-dnav-pill">{activeOrdersCount}</span>}
-          </button>
-          <button
-            type="button"
-            className={`atb-dnav-btn ${activeDownTab === 'edit-price' ? 'active' : ''}`}
-            onClick={() => setActiveDownTab('edit-price')}
-          >
-            <Edit2 size={15} />
-            <span>Edit Price</span>
-          </button>
-          <button
-            type="button"
-            className={`atb-dnav-btn ${activeDownTab === 'report' ? 'active' : ''}`}
-            onClick={() => { setActiveDownTab('report'); setReportSubTab('reports'); }}
-          >
-            <BarChart3 size={15} />
-            <span>Report</span>
-          </button>
-          <button
-            type="button"
-            className={`atb-dnav-btn ${activeDownTab === 'billing' ? 'active' : ''}`}
-            onClick={() => { setActiveDownTab('billing'); setBillingSubTab('bills'); }}
-          >
-            <Receipt size={15} />
-            <span>Billing</span>
-          </button>
-        </nav>
-
         <div className="atb-right">
           {/* Quick Notifications Button */}
           <button 
@@ -1065,7 +1020,7 @@ export const AdminConsole = ({
             )}
           </button>
 
-          {/* Quick Print Last Order */}
+          {/* Quick Print Last Order (Mobile/Tablet only) */}
           {orders[0] && (
             <button 
               type="button"
@@ -1074,6 +1029,19 @@ export const AdminConsole = ({
               title="Print Last Order Receipt"
             >
               <Printer size={17} />
+            </button>
+          )}
+
+          {/* Quick Switch to Kitchen Mode (Desktop top bar) */}
+          {onSwitchRole && (
+            <button 
+              type="button"
+              className="atb-kitchen-btn"
+              onClick={() => onSwitchRole('kitchen')}
+              title="Switch to Kitchen Display"
+            >
+              <ChefHat size={14} />
+              <span>Kitchen</span>
             </button>
           )}
 
@@ -1175,7 +1143,7 @@ export const AdminConsole = ({
               </button>
               <button 
                 type="button"
-                className="dqa-btn"
+                className="dqa-btn dqa-desktop-hide"
                 onClick={() => {
                   setActiveDownTab('order');
                   setOrderSubTab('tables');
@@ -1194,7 +1162,7 @@ export const AdminConsole = ({
               </button>
               <button 
                 type="button"
-                className="dqa-btn"
+                className="dqa-btn dqa-desktop-hide"
                 onClick={() => {
                   setActiveDownTab('report');
                   setReportSubTab('daily-closing');
@@ -5972,9 +5940,9 @@ export const AdminConsole = ({
           cursor: default;
         }
 
-        /* Desktop Sidebar & Top Nav Hidden on Mobile/Tablet */
+        /* Desktop Sidebar & Kitchen Header Button Hidden on Mobile/Tablet */
         .admin-desktop-sidebar,
-        .atb-desktop-nav {
+        .atb-kitchen-btn {
           display: none;
         }
 
@@ -6018,54 +5986,39 @@ export const AdminConsole = ({
 
         @media (min-width: 1024px) {
           .atb-sidebar-toggle-btn,
+          .atb-icon-action-btn.print-quick,
           .admin-sidebar-backdrop,
-          .admin-bottom-downbar {
+          .admin-bottom-downbar,
+          .dqa-desktop-hide {
             display: none !important;
           }
           .admin-console-layout {
             padding-bottom: 32px;
           }
-          .atb-desktop-nav {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #F8FAFC;
-            border: 1px solid #E2E8F0;
-            padding: 4px;
-            border-radius: 12px;
-            flex-shrink: 0;
-          }
-          .atb-dnav-btn {
-            border: none;
-            background: transparent;
-            color: #475569;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 7px 12px;
-            border-radius: 9px;
+          .atb-kitchen-btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 50px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            color: #0F172A;
+            font-weight: 700;
+            font-size: 0.8rem;
             cursor: pointer;
             white-space: nowrap;
+            flex-shrink: 0;
             transition: all 0.15s;
           }
-          .atb-dnav-btn:hover {
-            color: #0F172A;
-            background: rgba(255, 255, 255, 0.7);
+          .atb-kitchen-btn:hover {
+            background: #F1F5F9;
           }
-          .atb-dnav-btn.active {
-            background: #FFFFFF;
-            color: #EA580C;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-          }
-          .atb-dnav-pill {
-            background: #EA580C;
-            color: #FFFFFF;
-            font-size: 0.68rem;
-            font-weight: 800;
-            padding: 1px 6px;
-            border-radius: 999px;
+          .dashboard-quick-actions-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-width: 460px;
           }
           .admin-body-shell {
             display: flex;
@@ -6085,9 +6038,12 @@ export const AdminConsole = ({
             background: #FFFFFF;
             border-right: 1px solid #E2E8F0;
             overflow: hidden;
+            padding-top: 8px;
           }
-          .admin-desktop-sidebar .asd-close-btn {
-            display: none;
+          .admin-desktop-sidebar .asd-header,
+          .admin-desktop-sidebar .asd-quick-shortcuts,
+          .admin-desktop-sidebar .asd-footer {
+            display: none !important;
           }
           .admin-main-viewport {
             flex: 1;
