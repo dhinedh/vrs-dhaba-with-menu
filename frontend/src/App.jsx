@@ -947,6 +947,65 @@ const App = () => {
 
   return (
     <div className="app-container">
+      {/* Desktop Top Navigation Strip (>=1024px replaces mobile bottom bar) */}
+      <header className="desktop-nav-strip">
+        <div className="dns-inner">
+          <div className="dns-brand">
+            <ChefHat color="#E8621A" size={20} />
+            <strong>{settings.name}</strong>
+            <span className="dns-role-badge">{isCustomer ? 'Dine-In' : 'Waiter'}</span>
+          </div>
+          <nav className="dns-tabs">
+            {!isCustomer ? (
+              <>
+                <button type="button" className={waiterTab === 'Menu' ? 'active' : ''} onClick={() => setWaiterTab('Menu')}>
+                  <UtensilsCrossed size={15} /> Menu
+                </button>
+                <button type="button" className={waiterTab === 'Tables' ? 'active' : ''} onClick={() => setWaiterTab('Tables')}>
+                  <Table size={15} /> Tables {busyTablesCount > 0 && <span className="dns-badge">{busyTablesCount}</span>}
+                </button>
+                <button type="button" className={waiterTab === 'Orders' ? 'active' : ''} onClick={() => setWaiterTab('Orders')}>
+                  <Clock size={15} /> Last Orders {activeWaiterOrders.length > 0 && <span className="dns-badge">{activeWaiterOrders.length}</span>}
+                </button>
+                <button type="button" className={waiterTab === 'Calls' ? 'active' : ''} onClick={() => setWaiterTab('Calls')}>
+                  <Bell size={15} /> Calls {pendingCallsCount > 0 && <span className="dns-badge alert">{pendingCallsCount}</span>}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={waiterTab === 'Menu' ? 'active' : ''} onClick={() => setWaiterTab('Menu')}>
+                  <UtensilsCrossed size={15} /> Menu
+                </button>
+                <button type="button" className={waiterTab === 'Orders' ? 'active' : ''} onClick={() => setWaiterTab('Orders')}>
+                  <Clock size={15} /> My Order {customerTableOrders.length > 0 && <span className="dns-badge">{customerTableOrders.length}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerViewMode('DELIVERY');
+                    localStorage.setItem('vrs_customer_mode', 'DELIVERY');
+                  }}
+                >
+                  <Bike size={15} /> Online Delivery
+                </button>
+              </>
+            )}
+          </nav>
+          <button
+            type="button"
+            className="dns-logout-btn"
+            onClick={() => {
+              setIsLoggedIn(false);
+              setUserRole(null);
+              localStorage.removeItem("isLoggedIn");
+              localStorage.removeItem("userRole");
+            }}
+          >
+            <LogOut size={15} /> {isCustomer ? 'Exit' : 'Logout'}
+          </button>
+        </div>
+      </header>
+
       {/* Customer Hero Header vs Compact Waiter Top Bar */}
       {isCustomer ? (
         waiterTab === "Menu" && (
@@ -1974,6 +2033,9 @@ const App = () => {
         .token-success-badge { background: #FEF3C7; color: #B45309; padding: 6px 18px; border-radius: 50px; font-weight: 900; font-size: 1.1rem; }
         .order-id-badge { background: #F0F7F0; color: #2e7d32; padding: 8px 20px; border-radius: 50px; font-weight: 800; font-size: 1.2rem; }
 
+        /* Desktop Top Nav Strip Hidden on Mobile/Tablet */
+        .desktop-nav-strip { display: none; }
+
         /* Desktop & Tablet ("System") Layout — Preserves <768px Mobile UI */
         @media (min-width: 768px) {
           .waiter-portal { padding-bottom: 108px; background: #F8FAFC; min-height: 100vh; }
@@ -2000,6 +2062,26 @@ const App = () => {
           .sheet,
           .cart-sheet { max-width: 540px; border-radius: 24px; max-height: 85vh; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); }
           .sheet-bar { display: none; }
+        }
+        @media (min-width: 1024px) {
+          .desktop-nav-strip { display: block; background: #1A1208; color: #FFFFFF; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 200; }
+          .dns-inner { max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+          .dns-brand { display: flex; align-items: center; gap: 9px; }
+          .dns-brand strong { font-size: 1rem; font-weight: 800; color: #FFFFFF; }
+          .dns-role-badge { font-size: 0.72rem; font-weight: 800; color: #FDBA74; background: rgba(232,98,26,0.22); border: 1px solid rgba(232,98,26,0.4); padding: 2px 9px; border-radius: 999px; }
+          .dns-tabs { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.06); padding: 4px; border-radius: 12px; }
+          .dns-tabs button { border: none; background: transparent; color: #CBD5E1; font-size: 0.82rem; font-weight: 700; padding: 7px 14px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+          .dns-tabs button.active { background: #E8621A; color: #FFFFFF; }
+          .dns-badge { background: rgba(255,255,255,0.22); color: #FFFFFF; font-size: 0.68rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; }
+          .dns-badge.alert { background: #DC2626; }
+          .dns-logout-btn { background: rgba(239,68,68,0.16); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.35); padding: 7px 13px; border-radius: 9px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+          .waiter-top-bar,
+          .bottom-nav { display: none !important; }
+          .floating-cart { bottom: 24px; }
+          .app-container { padding-bottom: 40px; }
+          .menu-section,
+          .active-orders-section,
+          .waiter-subview-pad { padding-bottom: 48px !important; }
         }
         @media (min-width: 1120px) {
           .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }

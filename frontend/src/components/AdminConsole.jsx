@@ -1003,6 +1003,51 @@ export const AdminConsole = ({
           </div>
         </div>
 
+        {/* Desktop Top Navigation Pills (>=1024px replaces mobile bottom bar) */}
+        <nav className="atb-desktop-nav" aria-label="Primary Desktop Navigation">
+          <button
+            type="button"
+            className={`atb-dnav-btn ${activeDownTab === 'home' ? 'active' : ''}`}
+            onClick={() => setActiveDownTab('home')}
+          >
+            <HomeIcon size={15} />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            className={`atb-dnav-btn ${activeDownTab === 'order' ? 'active' : ''}`}
+            onClick={() => { setActiveDownTab('order'); setOrderSubTab('all-orders'); }}
+          >
+            <ShoppingBag size={15} />
+            <span>Order</span>
+            {activeOrdersCount > 0 && <span className="atb-dnav-pill">{activeOrdersCount}</span>}
+          </button>
+          <button
+            type="button"
+            className={`atb-dnav-btn ${activeDownTab === 'edit-price' ? 'active' : ''}`}
+            onClick={() => setActiveDownTab('edit-price')}
+          >
+            <Edit2 size={15} />
+            <span>Edit Price</span>
+          </button>
+          <button
+            type="button"
+            className={`atb-dnav-btn ${activeDownTab === 'report' ? 'active' : ''}`}
+            onClick={() => { setActiveDownTab('report'); setReportSubTab('reports'); }}
+          >
+            <BarChart3 size={15} />
+            <span>Report</span>
+          </button>
+          <button
+            type="button"
+            className={`atb-dnav-btn ${activeDownTab === 'billing' ? 'active' : ''}`}
+            onClick={() => { setActiveDownTab('billing'); setBillingSubTab('bills'); }}
+          >
+            <Receipt size={15} />
+            <span>Billing</span>
+          </button>
+        </nav>
+
         <div className="atb-right">
           {/* Quick Notifications Button */}
           <button 
@@ -5927,8 +5972,9 @@ export const AdminConsole = ({
           cursor: default;
         }
 
-        /* Desktop Sidebar Hidden on Mobile/Tablet */
-        .admin-desktop-sidebar {
+        /* Desktop Sidebar & Top Nav Hidden on Mobile/Tablet */
+        .admin-desktop-sidebar,
+        .atb-desktop-nav {
           display: none;
         }
 
@@ -5972,8 +6018,54 @@ export const AdminConsole = ({
 
         @media (min-width: 1024px) {
           .atb-sidebar-toggle-btn,
-          .admin-sidebar-backdrop {
+          .admin-sidebar-backdrop,
+          .admin-bottom-downbar {
             display: none !important;
+          }
+          .admin-console-layout {
+            padding-bottom: 32px;
+          }
+          .atb-desktop-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            padding: 4px;
+            border-radius: 12px;
+            flex-shrink: 0;
+          }
+          .atb-dnav-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+          }
+          .atb-dnav-btn:hover {
+            color: #0F172A;
+            background: rgba(255, 255, 255, 0.7);
+          }
+          .atb-dnav-btn.active {
+            background: #FFFFFF;
+            color: #EA580C;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+          }
+          .atb-dnav-pill {
+            background: #EA580C;
+            color: #FFFFFF;
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
           }
           .admin-body-shell {
             display: flex;
@@ -6001,11 +6093,7 @@ export const AdminConsole = ({
             flex: 1;
             min-width: 0;
             max-width: none;
-            padding: 22px 28px 110px;
-          }
-          .admin-bottom-downbar {
-            left: 268px;
-            right: 0;
+            padding: 22px 28px 40px;
           }
         }
       `}</style>

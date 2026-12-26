@@ -955,6 +955,36 @@ export const OnlineDeliveryPortal = ({
 
   return (
     <div className="pink-theme-app-container">
+      {/* Desktop Top Navigation Bar (>=1024px replaces mobile bottom bar) */}
+      <nav className="desktop-delivery-nav" aria-label="Desktop Delivery Navigation">
+        <div className="ddn-brand">
+          <Bike size={18} color="#FF2E63" />
+          <strong>{settings.name || "ABC Restaurant"}</strong>
+        </div>
+        <div className="ddn-tabs">
+          <button type="button" className={activeTab === "Home" ? "active" : ""} onClick={() => setActiveTab("Home")}>
+            <Home size={15} /> Home
+          </button>
+          <button type="button" className={activeTab === "Offers" ? "active" : ""} onClick={() => setActiveTab("Offers")}>
+            <Tag size={15} /> Offers
+          </button>
+          <button type="button" className={activeTab === "Menu" ? "active" : ""} onClick={() => setActiveTab("Menu")}>
+            <UtensilsCrossed size={15} /> Menu
+          </button>
+          <button type="button" className={activeTab === "Orders" ? "active" : ""} onClick={() => setActiveTab("Orders")}>
+            <ShoppingBag size={15} /> Orders
+          </button>
+          <button type="button" className={activeTab === "Account" ? "active" : ""} onClick={() => setActiveTab("Account")}>
+            <User size={15} /> Account
+          </button>
+          {cartCount > 0 && (
+            <button type="button" className={activeTab === "Cart" ? "active ddn-cart-btn" : "ddn-cart-btn"} onClick={() => setActiveTab("Cart")}>
+              <ShoppingCart size={15} /> Cart ({cartCount})
+            </button>
+          )}
+        </div>
+      </nav>
+
       {/* ========================================================= */}
       {/* 🌟 PAGE 1: WELCOME / ONBOARDING SPLASH SCREEN */}
       {/* (Exact match to media_1794039423197_1e6e0fc1.png) */}
@@ -4677,6 +4707,11 @@ export const OnlineDeliveryPortal = ({
           box-shadow: 0 8px 20px rgba(255, 46, 99, 0.35);
         }
 
+        /* Desktop Delivery Nav Hidden on Mobile/Tablet */
+        .desktop-delivery-nav {
+          display: none;
+        }
+
         /* Desktop & Tablet ("System") Layout — Preserves <768px Mobile UI */
         @media (min-width: 768px) {
           .pink-theme-app-container {
@@ -4754,6 +4789,74 @@ export const OnlineDeliveryPortal = ({
             max-width: 500px;
             border-radius: 28px;
             box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25), 0 0 0 9999px rgba(15, 23, 42, 0.45);
+          }
+        }
+
+        @media (min-width: 1024px) {
+          .pink-theme-app-container {
+            padding-bottom: 40px;
+          }
+          .desktop-delivery-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            padding: 10px 18px;
+            margin: 14px 24px 8px;
+            position: sticky;
+            top: 10px;
+            z-index: 1200;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+          }
+          .ddn-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #0F172A;
+          }
+          .ddn-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+          .ddn-tabs button {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 7px 13px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+          }
+          .ddn-tabs button:hover {
+            background: #F8FAFC;
+            color: #0F172A;
+          }
+          .ddn-tabs button.active {
+            background: #FFF0F3;
+            color: #FF2E63;
+          }
+          .ddn-tabs button.ddn-cart-btn {
+            background: #10B981;
+            color: #FFFFFF;
+          }
+          .pink-bottom-downbar {
+            display: none !important;
+          }
+          .pink-floating-cart-pill {
+            bottom: 24px;
+          }
+          .combo-screen-fullscreen-modal {
+            bottom: 24px;
           }
         }
 
